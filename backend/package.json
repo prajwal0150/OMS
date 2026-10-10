@@ -28,11 +28,13 @@
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.20.1",
+    "mongoose": "^9.13.6",
     "multer": "^2.0.2",
+    "nodemailer": "^11.1.0",
     "pdfkit": "^0.17.2",
     "sanitize-html": "^2.17.0",
-    "zod": "^3.25.76"
+    "web-push": "^3.6.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -46,9 +48,19 @@
     "@types/pdfkit": "^0.17.3",
     "@types/sanitize-html": "^2.16.0",
     "@types/supertest": "^6.0.3",
+    "@types/web-push": "^3.6.4",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   }
 }
