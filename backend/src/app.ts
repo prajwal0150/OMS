@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { isDatabaseConnected } from './config/database';
 import { requestContext } from './middleware/requestContext';
+import { sanitizeInput } from './middleware/sanitizeInput';
 import { apiLimiter } from './middleware/rateLimit';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { apiRouter } from './routes';
@@ -25,6 +26,14 @@ export const resolveAllowedOrigins = (
   isProduction
     ? clientUrls
     : [...clientUrls, 'http://localhost:5173', 'http://localhost:3000'];
+
+/**
+ * True for the unauthenticated read endpoints of the public website
+ * (`GET /<module>/public...`). Their payload never depends on the caller, so
+ * they are the only API responses a cache may keep.
+ */
+export const isPublicApiRead = (method: string, path: string): boolean =>
+  method === 'GET' && /^\/[a-z-]+\/public(\/|$)/.test(path);
 
 export const createApp = (): express.Application => {
   const app = express();
@@ -52,8 +61,31 @@ export const createApp = (): express.Application => {
   // Tracing / correlation id
   app.use(requestContext);
 
-  // Serve static uploads
-  app.use('/uploads', express.static(env.uploadDirAbsolute));
+  // Drop `$operator` / dotted keys from body and query (NoSQL injection).
+  // Multipart bodies are parsed later by multer; their text fields are
+  // validated by Zod schemas that only accept known keys.
+  app.use(sanitizeInput);
+
+  // Documents can be restricted to members, units, communities or committees,
+  // so they are never served as static files: they are streamed by
+  // GET /api/documents/:id/file after an access check. `tmp` holds uploads
+  // that have not been validated yet.
+  app.use(['/uploads/documents', '/uploads/tmp'], (_req, res) => {
+    res.status(404).json({ success: false, message: 'Not found', errors: [] });
+  });
+
+  // Serve static uploads (public media and organization branding). Files are
+  // never sniffed into another type, and anything a browser renders as a
+  // document is sandboxed: no script, no same-origin access to the API.
+  app.use(
+    '/uploads',
+    express.static(env.uploadDirAbsolute, {
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+      },
+    }),
+  );
 
   // Health check endpoint (exempt from rate limit)
   //
@@ -70,6 +102,17 @@ export const createApp = (): express.Application => {
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
     });
+  });
+
+  // Private API responses (sessions, tokens, member records, reports) must
+  // never sit in a browser or shared proxy cache - a later user of the same
+  // device could otherwise read them back. Public read-only endpoints are
+  // left cacheable for the offline-capable public website.
+  app.use(env.API_PREFIX, (req, res, next) => {
+    if (!isPublicApiRead(req.method, req.path)) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
   });
 
   // Apply rate limiter to API routes
