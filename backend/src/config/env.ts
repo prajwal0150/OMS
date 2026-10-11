@@ -53,6 +53,26 @@ const envSchema = z.object({
   MAX_IMAGE_SIZE_MB: z.coerce.number().default(5),
   MAX_VIDEO_SIZE_MB: z.coerce.number().default(100),
   MAX_DOCUMENT_SIZE_MB: z.coerce.number().default(25),
+
+  // Web Push (optional). Generate a pair once with `npx web-push generate-vapid-keys`.
+  // Leave both keys empty to run without push: in-app and realtime
+  // notifications keep working, and the client hides the push option.
+  VAPID_PUBLIC_KEY: z.string().trim().default(''),
+  VAPID_PRIVATE_KEY: z.string().trim().default(''),
+  // Contact for the push services, e.g. mailto:admin@example.org
+  VAPID_SUBJECT: z.string().trim().default(''),
+
+  // Outgoing email (optional) - used for password reset links. Without
+  // SMTP_HOST no email is sent; administrators can still reset passwords.
+  SMTP_HOST: z.string().trim().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  SMTP_USER: z.string().trim().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  MAIL_FROM: z.string().trim().default('HEAVENLY PATH SUNSARI <no-reply@heavenlypath.org>'),
 });
 
 const parsed = envSchema.safeParse(process.env);

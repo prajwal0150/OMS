@@ -24,7 +24,7 @@ export const notFoundHandler = (req: Request, _res: Response, next: NextFunction
   next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
 };
 
-/** Central error middleware â€” the only place that writes error responses. */
+/** Central error middleware — the only place that writes error responses. */
 export const errorHandler = (
   error: unknown,
   req: Request,
