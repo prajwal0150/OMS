@@ -2,9 +2,9 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ZodTypeAny } from 'zod';
 import { ApiError } from '../utils/ApiError';
 
-const toErrorDetails = (error: { issues: Array<{ path: Array<string | number>; message: string; code: string }> }) =>
+const toErrorDetails = (error: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string; code: string }> }) =>
   error.issues.map((issue) => ({
-    field: issue.path.join('.') || 'body',
+    field: issue.path.map(String).join('.') || 'body',
     message: issue.message,
     code: issue.code,
   }));

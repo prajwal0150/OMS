@@ -6,6 +6,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { env } from '../config/env';
 import { getStorageProvider } from '../services/storage';
 import { ApiError } from '../utils/ApiError';
+import { fileMatchesSignature } from './fileSignature';
 
 export type UploadKind = 'image' | 'video' | 'document' | 'media';
 
@@ -15,7 +16,8 @@ const IMAGE_MIME_TYPES = [
   'image/jpg',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
+  // SVG is deliberately not accepted: it can carry script, and uploads are
+  // served from the API's own origin.
 ];
 
 const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska'];
@@ -115,6 +117,16 @@ export const persistUploads =
       if (files.length === 0) {
         next();
         return;
+      }
+
+      // The declared MIME type is the client's claim; check the bytes.
+      for (const file of files) {
+        if (!(await fileMatchesSignature(file.path, file.mimetype))) {
+          await Promise.all(files.map((entry) => fs.promises.unlink(entry.path).catch(() => undefined)));
+          throw ApiError.badRequest(
+            `"${file.originalname}" does not match its file type (${file.mimetype}). Upload the original file.`,
+          );
+        }
       }
 
       const provider = getStorageProvider();
