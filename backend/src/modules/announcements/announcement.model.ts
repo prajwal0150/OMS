@@ -18,6 +18,9 @@ export interface AnnouncementDocument extends mongoose.Document {
   expiryDate?: Date;
   status: RecordStatus;
   isPublic: boolean;
+  /** Set while a future-dated announcement still owes its notification. */
+  notificationPending?: boolean;
+  notifiedAt?: Date;
   createdBy?: mongoose.Types.ObjectId;
   updatedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -52,6 +55,8 @@ const announcementSchema = new mongoose.Schema<AnnouncementDocument>(
     },
     /** Public announcements appear on the public website. */
     isPublic: { type: Boolean, default: false, index: true },
+    notificationPending: { type: Boolean, index: true },
+    notifiedAt: { type: Date },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },

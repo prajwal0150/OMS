@@ -14,7 +14,7 @@ import {
 
 const adminRoleSchema = z.enum(
   ADMIN_MANAGED_ROLES as unknown as [RoleName, ...RoleName[]],
-  { errorMap: () => ({ message: 'Choose a valid administrator role' }) },
+  { error: 'Choose a valid administrator role' },
 );
 
 const optionalPassword = z
@@ -61,7 +61,7 @@ export const updateOwnAdministratorProfileSchema = z.object({
 export const administratorStatusSchema = z.object({
   status: z.enum(
     [ACCOUNT_STATUS.ACTIVE, ACCOUNT_STATUS.INACTIVE, ACCOUNT_STATUS.SUSPENDED, ACCOUNT_STATUS.PENDING],
-    { errorMap: () => ({ message: 'Invalid account status' }) },
+    { error: 'Invalid account status' },
   ),
 });
 
