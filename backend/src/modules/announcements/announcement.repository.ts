@@ -45,6 +45,22 @@ export class AnnouncementRepository extends BaseRepository<AnnouncementDocument>
     ]);
     return rows.map((row) => ({ month: row._id, count: row.count }));
   }
+
+  /** Future-dated announcements whose publish date has now arrived. */
+  async findDueNotifications(now = new Date()): Promise<AnnouncementDocument[]> {
+    return AnnouncementModel.find({ notificationPending: true, publishDate: { $lte: now } })
+      .lean<AnnouncementDocument[]>()
+      .exec();
+  }
+
+  async markNotified(id: string, pending: boolean): Promise<void> {
+    await AnnouncementModel.updateOne(
+      { _id: id },
+      pending
+        ? { $set: { notificationPending: true } }
+        : { $set: { notificationPending: false, notifiedAt: new Date() } },
+    ).exec();
+  }
 }
 
 export const announcementRepository = new AnnouncementRepository();

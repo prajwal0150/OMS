@@ -1,3 +1,4 @@
+import { resolveMemberAudience } from '../members/memberAudience';
 import { NOTIFICATION_TYPE, RECORD_STATUS, TARGET_TYPE } from '../../constants/enums';
 import { ApiError } from '../../utils/ApiError';
 import { sanitizeRichText, stripHtml, truncate, refId } from '../../utils/strings';
@@ -8,7 +9,7 @@ import type { AuthUser } from '../../types/auth';
 import { announcementRepository } from './announcement.repository';
 import type { AnnouncementDocument } from './announcement.model';
 import { memberRepository } from '../members/member.repository';
-import { notificationService } from '../notifications/notification.service';
+import { notificationService, type NotificationAudience } from '../notifications/notification.service';
 
 interface AudienceRefs {
   unit?: string;
@@ -119,34 +120,69 @@ export class AnnouncementService extends ScopedCrudService<AnnouncementDocument>
     });
   }
 
+  /**
+   * Notifies the audience now when the announcement is already live, or
+   * flags it so `dispatchDueNotifications` sends it on its publish date.
+   */
   async create(user: AuthUser, payload: Record<string, unknown>) {
     const announcement = await super.create(user, payload);
-    await this.dispatchNotifications(user, announcement);
+    const doc = announcement as unknown as AnnouncementDocument;
+    if (doc.status !== RECORD_STATUS.ACTIVE) return announcement;
+    if (new Date(doc.publishDate) > new Date()) {
+      await announcementRepository.markNotified(String(doc._id), true);
+    } else {
+      await this.dispatchNotifications(doc, user.id);
+    }
     return announcement;
   }
 
-  /** Fan out an announcement notification to the targeted organizational scope. */
-  private async dispatchNotifications(
-    user: AuthUser,
-    announcement: Record<string, unknown>,
-  ): Promise<void> {
-    const doc = announcement as unknown as AnnouncementDocument;
-    await notificationService.notifyScope(
-      {
-        district: doc.district ? String(doc.district) : null,
-        unit: doc.unit ? String(doc.unit) : null,
-        community: doc.community ? String(doc.community) : null,
-      },
-      {
-        type: NOTIFICATION_TYPE.ANNOUNCEMENT,
-        title: 'New announcement',
-        message: truncate(stripHtml(String(doc.content ?? '')), 160),
-        link: `/announcements/${String(doc._id)}`,
-        entity: 'Announcement',
-        entityId: String(doc._id),
-        createdBy: user.id,
-      },
-    );
+  /**
+   * Sends the notifications of scheduled announcements whose publish date has
+   * arrived. Called every minute by the server; safe to call repeatedly.
+   */
+  async dispatchDueNotifications(): Promise<number> {
+    const due = await announcementRepository.findDueNotifications();
+    for (const doc of due) {
+      // Withdrawn or already expired while waiting: nothing to announce.
+      const expired = doc.expiryDate && new Date(doc.expiryDate) < new Date();
+      if (doc.status === RECORD_STATUS.ACTIVE && !expired) {
+        await this.dispatchNotifications(doc, doc.createdBy ? String(doc.createdBy) : undefined);
+      } else {
+        await announcementRepository.markNotified(String(doc._id), false);
+      }
+    }
+    return due.length;
+  }
+
+  /**
+   * Notifies exactly the announcement's audience. Selected-member and
+   * committee notices used to fall back to the whole district, which pushed
+   * their text to people they were not addressed to.
+   */
+  private async dispatchNotifications(doc: AnnouncementDocument, actorId?: string): Promise<void> {
+    const id = String(doc._id);
+    const district = refId(doc.district) ?? null;
+    const audience: NotificationAudience =
+      doc.targetType === TARGET_TYPE.SELECTED_MEMBERS
+        ? { members: (doc.selectedMembers ?? []).map((member) => String(refId(member))) }
+        : doc.targetType === TARGET_TYPE.COMMITTEE
+          ? { district, committee: refId(doc.committee) ?? null }
+          : doc.targetType === TARGET_TYPE.COMMUNITY
+            ? { district, unit: refId(doc.unit) ?? null, community: refId(doc.community) ?? null }
+            : doc.targetType === TARGET_TYPE.UNIT
+              ? { district, unit: refId(doc.unit) ?? null }
+              : { district };
+
+    await notificationService.notifyAudience(audience, {
+      type: NOTIFICATION_TYPE.ANNOUNCEMENT,
+      title: doc.title ? `Announcement: ${truncate(doc.title, 120)}` : 'New announcement',
+      message: truncate(stripHtml(String(doc.content ?? '')), 160),
+      link: `/announcements/${id}`,
+      entity: 'Announcement',
+      entityId: id,
+      ...(actorId ? { createdBy: actorId } : {}),
+    });
+    await announcementRepository.markNotified(id, false);
   }
 
   /** Public announcements for the public website. */
@@ -166,23 +202,23 @@ export class AnnouncementService extends ScopedCrudService<AnnouncementDocument>
 
   /** Announcements relevant to a member: scope targeted plus selected members. */
   async listForMember(user: AuthUser, query: Record<string, unknown>) {
-    if (!user.member) throw ApiError.forbidden('No member profile linked to this account');
-    const member = await memberRepository.findByIdScoped(user.member, user, 'Member');
+    const audience = await resolveMemberAudience(user);
     const conditions: Record<string, unknown>[] = [
-      { targetType: TARGET_TYPE.DISTRICT, district: member.district },
-      { targetType: TARGET_TYPE.SELECTED_MEMBERS, selectedMembers: member._id },
+      { targetType: TARGET_TYPE.SELECTED_MEMBERS, selectedMembers: audience.memberId },
     ];
-    if (member.unit) conditions.push({ targetType: TARGET_TYPE.UNIT, unit: member.unit });
-    if (member.communities?.length) {
-      conditions.push({
-        targetType: TARGET_TYPE.COMMUNITY,
-        community: { $in: member.communities },
-      });
+    if (audience.district) conditions.push({ targetType: TARGET_TYPE.DISTRICT, district: audience.district });
+    if (audience.unit) conditions.push({ targetType: TARGET_TYPE.UNIT, unit: audience.unit });
+    if (audience.communities.length > 0) {
+      conditions.push({ targetType: TARGET_TYPE.COMMUNITY, community: { $in: audience.communities } });
+    }
+    if (audience.committees.length > 0) {
+      conditions.push({ targetType: TARGET_TYPE.COMMITTEE, committee: { $in: audience.committees } });
     }
 
+    // Published (not future-dated) and not expired, addressed to the member.
     return announcementRepository.list(user, query, {
       status: RECORD_STATUS.ACTIVE,
-      $or: conditions,
+      $and: [{ $or: conditions }, announcementRepository.filterActive()],
     } as Record<string, unknown>);
   }
 
