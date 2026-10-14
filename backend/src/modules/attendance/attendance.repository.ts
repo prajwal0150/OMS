@@ -33,7 +33,7 @@ export class AttendanceRepository extends BaseRepository<AttendanceDocument> {
     return AttendanceModel.findOneAndUpdate(
       { event: eventId, member: memberId },
       { $set: data, $setOnInsert: { event: eventId, member: memberId } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     )
       .populate(POPULATE)
       .lean<AttendanceDocument>()
@@ -74,6 +74,19 @@ export class AttendanceRepository extends BaseRepository<AttendanceDocument> {
     ];
     const rows = await this.aggregate<{ _id: string; total: number; present: number }>(pipeline);
     return rows.map((row) => ({ month: row._id, total: row.total, present: row.present }));
+  }
+
+  /** Check-ins (present or late) per calendar day since `since`, oldest first. */
+  async dailyCheckIns(
+    match: Record<string, unknown>,
+    since: Date,
+  ): Promise<Array<{ date: string; count: number }>> {
+    const rows = await this.aggregate<{ _id: string; count: number }>([
+      { $match: { ...match, date: { $gte: since }, status: { $in: ['PRESENT', 'LATE'] } } },
+      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } }, count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+    ]);
+    return rows.map((row) => ({ date: row._id, count: row.count }));
   }
 
   /** Per event attendance totals used by the participation chart. */

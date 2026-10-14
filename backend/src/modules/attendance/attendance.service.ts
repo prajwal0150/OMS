@@ -176,6 +176,15 @@ export class AttendanceService extends ScopedCrudService<AttendanceDocument> {
     return attendanceRepository.monthlyTrend(match as Record<string, unknown>, since);
   }
 
+  /** Daily check-ins for the activity calendar (last `days` days, scoped). */
+  async dailyCheckIns(user: AuthUser, days = 182) {
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - (days - 1));
+    const match = attendanceRepository.buildFilter(user, {});
+    return attendanceRepository.dailyCheckIns(match as Record<string, unknown>, since);
+  }
+
   async eventParticipation(user: AuthUser, limit = 8, query: Record<string, unknown> = {}) {
     const filter = this.options.buildListFilter ? this.options.buildListFilter(query) : {};
     const match = attendanceRepository.buildFilter(user, filter);
@@ -211,7 +220,7 @@ export class AttendanceService extends ScopedCrudService<AttendanceDocument> {
       perEvent,
       rows: items.map((record) => ({
         date: new Date(record.date).toISOString().slice(0, 10),
-        event: (record.event as unknown as { title?: string } | undefined)?.title ?? 'â€”',
+        event: (record.event as unknown as { title?: string } | undefined)?.title ?? '—',
         member:
           [
             (record.member as unknown as { firstName?: string; lastName?: string } | undefined)
@@ -219,15 +228,15 @@ export class AttendanceService extends ScopedCrudService<AttendanceDocument> {
             (record.member as unknown as { lastName?: string } | undefined)?.lastName,
           ]
             .filter(Boolean)
-            .join(' ') || 'â€”',
+            .join(' ') || '—',
         memberId:
-          (record.member as unknown as { memberId?: string } | undefined)?.memberId ?? 'â€”',
-        unit: (record.unit as unknown as { name?: string } | undefined)?.name ?? 'â€”',
-        community: (record.community as unknown as { name?: string } | undefined)?.name ?? 'â€”',
+          (record.member as unknown as { memberId?: string } | undefined)?.memberId ?? '—',
+        unit: (record.unit as unknown as { name?: string } | undefined)?.name ?? '—',
+        community: (record.community as unknown as { name?: string } | undefined)?.name ?? '—',
         status: record.status,
-        checkIn: record.checkIn ?? 'â€”',
-        checkOut: record.checkOut ?? 'â€”',
-        remarks: record.remarks ?? 'â€”',
+        checkIn: record.checkIn ?? '—',
+        checkOut: record.checkOut ?? '—',
+        remarks: record.remarks ?? '—',
       })),
     };
   }
