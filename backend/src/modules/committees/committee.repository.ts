@@ -24,7 +24,7 @@ export class CommitteeRepository extends BaseRepository<CommitteeDocument> {
     return CommitteeModel.findByIdAndUpdate(
       committeeId,
       { $push: { positions: entry } },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .populate(POPULATE)
       .lean<CommitteeDocument>()
@@ -43,7 +43,7 @@ export class CommitteeRepository extends BaseRepository<CommitteeDocument> {
     return CommitteeModel.findOneAndUpdate(
       { _id: committeeId, 'positions._id': positionId },
       { $set: set },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .populate(POPULATE)
       .lean<CommitteeDocument>()
@@ -54,7 +54,7 @@ export class CommitteeRepository extends BaseRepository<CommitteeDocument> {
     return CommitteeModel.findByIdAndUpdate(
       committeeId,
       { $pull: { positions: { _id: positionId } } },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .populate(POPULATE)
       .lean<CommitteeDocument>()
@@ -69,13 +69,38 @@ export class CommitteeRepository extends BaseRepository<CommitteeDocument> {
       .exec();
   }
 
+  /**
+   * A committee member's scope is `{ committee: <id> }`, but a committee has
+   * no `committee` field - it *is* the committee. `strictQuery` silently drops
+   * unknown paths, so without this mapping the restriction vanished and a
+   * committee member could list every committee in the district.
+   */
+  protected override translateScope(filter: Record<string, unknown>): Record<string, unknown> {
+    if (!('committee' in filter)) return filter;
+    const { committee, ...rest } = filter;
+    return { ...rest, _id: committee };
+  }
+
   async countByLevels(match: Record<string, unknown>) {
+    const translated = this.translateScope(match);
+    if (typeof translated._id === 'string' && mongoose.isValidObjectId(translated._id)) {
+      // Aggregation does not cast like find() does.
+      translated._id = new mongoose.Types.ObjectId(translated._id);
+    }
     const rows = await this.aggregate<{ _id: string; count: number }>([
-      { $match: match },
+      { $match: translated },
       { $group: { _id: '$level', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
     ]);
     return rows.map((row) => ({ key: String(row._id), label: String(row._id), count: row.count }));
+  }
+
+  /** Member ids holding an active position in the committee. */
+  async activeMemberIds(committeeId: string): Promise<string[]> {
+    const committee = await CommitteeModel.findById(committeeId).select('positions').lean().exec();
+    return (committee?.positions ?? [])
+      .filter((entry) => entry.active !== false && entry.member)
+      .map((entry) => String(entry.member));
   }
 }
 
