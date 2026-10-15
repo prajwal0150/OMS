@@ -29,7 +29,7 @@ export class ContactMessageRepository extends BaseRepository<ContactMessageDocum
     if (status === CONTACT_STATUS.REPLIED) update.repliedAt = new Date();
     if (extra.replyNote !== undefined) update.replyNote = extra.replyNote;
     if (extra.assignedTo) update.assignedTo = extra.assignedTo;
-    return ContactMessage.findByIdAndUpdate(id, update, { new: true })
+    return ContactMessage.findByIdAndUpdate(id, update, { returnDocument: 'after' })
       .lean<ContactMessageDocument>()
       .exec();
   }

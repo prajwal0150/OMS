@@ -16,6 +16,17 @@ export class CommunityRepository extends BaseRepository<CommunityDocument> {
     });
   }
 
+  /**
+   * A coordinator's scope carries `{ community: <id> }`, but a community has no
+   * `community` field - it *is* the community. `strictQuery` drops unknown
+   * paths, so without this a coordinator listed every community of the unit.
+   */
+  protected override translateScope(filter: Record<string, unknown>): Record<string, unknown> {
+    if (!('community' in filter)) return filter;
+    const { community, ...rest } = filter;
+    return { ...rest, _id: community };
+  }
+
   async findByCode(districtId: string, code: string): Promise<CommunityDocument | null> {
     return this.findOne({ district: districtId, code: code.toUpperCase() });
   }
