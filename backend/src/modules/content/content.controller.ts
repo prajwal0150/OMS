@@ -26,6 +26,11 @@ export const contentController = {
     return ApiResponder.success(res, content, 'Content retrieved');
   }),
 
+  videos: asyncHandler(async (req, res: Response) => {
+    const { items, meta } = await contentService.publicVideos(req.query as Record<string, unknown>);
+    return ApiResponder.success(res, items, 'Videos retrieved', 200, { pagination: meta });
+  }),
+
   gallery: asyncHandler(async (req, res: Response) => {
     const items = await contentService.publicGallery(req.query as Record<string, unknown>);
     return ApiResponder.success(res, items, 'Gallery retrieved');

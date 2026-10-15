@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '../../constants/permissions';
 import { contactMessageRepository } from './contactMessage.repository';
 import type { ContactMessageDocument } from './contactMessage.model';
 import { ApiError } from '../../utils/ApiError';
@@ -58,10 +59,11 @@ export class ContactMessageService {
   }
 
   private async notifyInbox(document: ContactMessageDocument): Promise<void> {
-    // District level administrators receive the enquiry. `notifyScope` only
-    // returns ACTIVE accounts that are already in the district.
-    await notificationService.notifyScope(
-      { district: this.config.districtId },
+    // Only accounts that can open the inbox are told about an enquiry. It used
+    // to go to every account in the district - members included - which
+    // pushed each sender's name and email to people with no access to it.
+    await notificationService.notifyAudience(
+      { permission: PERMISSIONS.SETTINGS_MANAGE },
       {
         type: 'CONTACT_MESSAGE',
         title: `New contact message: ${document.subject}`,
@@ -70,9 +72,6 @@ export class ContactMessageService {
       },
     );
   }
-
-  /** Runtime configuration, injected by the settings module. */
-  private readonly config: { districtId?: string | null } = { districtId: null };
 
   async list(query: Record<string, unknown>) {
     const { status } = query as { status?: ContactStatus };
