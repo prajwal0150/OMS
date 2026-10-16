@@ -1,3 +1,4 @@
+import { resolveMemberAudience, visibilityConditions } from '../members/memberAudience';
 import {
   CONTENT_STATUS,
   CONTENT_TYPE,
@@ -11,7 +12,6 @@ import { buildDateRange, combineFilters, readEnum } from '../../shared/queryFilt
 import type { AuthUser } from '../../types/auth';
 import { contentRepository } from './content.repository';
 import type { ContentDocument } from './content.model';
-import { memberRepository } from '../members/member.repository';
 import { documentRepository } from '../documents/document.repository';
 
 export class ContentService extends ScopedCrudService<ContentDocument> {
@@ -180,21 +180,25 @@ export class ContentService extends ScopedCrudService<ContentDocument> {
     );
   }
 
+  /** Public video stories: every video of published public content. */
+  async publicVideos(query: Record<string, unknown>) {
+    const page = Math.max(1, Number(query.page ?? 1) || 1);
+    const limit = Math.min(48, Math.max(1, Number(query.limit ?? 12) || 12));
+    const { items, total } = await contentRepository.videoItems(
+      { status: CONTENT_STATUS.PUBLISHED, visibility: VISIBILITY.PUBLIC },
+      page,
+      limit,
+    );
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNextPage: page * limit < total, hasPrevPage: page > 1 },
+    };
+  }
+
   /** Content visible to a signed in member, honouring visibility rules. */
   async listForMember(user: AuthUser, query: Record<string, unknown>) {
-    if (!user.member) throw ApiError.forbidden('No member profile linked to this account');
-    const member = await memberRepository.findByIdScoped(user.member, user, 'Member');
-    const scopeConditions: Record<string, unknown>[] = [
-      { visibility: { $in: [VISIBILITY.PUBLIC, VISIBILITY.MEMBERS_ONLY] } },
-    ];
-    if (member.district) scopeConditions.push({ visibility: VISIBILITY.DISTRICT_ONLY, district: member.district });
-    if (member.unit) scopeConditions.push({ visibility: VISIBILITY.UNIT_ONLY, unit: member.unit });
-    if (member.communities?.length) {
-      scopeConditions.push({
-        visibility: VISIBILITY.COMMUNITY_ONLY,
-        community: { $in: member.communities },
-      });
-    }
+    const audience = await resolveMemberAudience(user);
+    const scopeConditions = visibilityConditions(audience, VISIBILITY);
 
     return contentRepository.list(user, query, {
       status: CONTENT_STATUS.PUBLISHED,

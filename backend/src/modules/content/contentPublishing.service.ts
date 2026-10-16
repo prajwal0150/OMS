@@ -22,7 +22,7 @@ const TRANSITIONS: Record<string, string[]> = {
 };
 
 /**
- * Content workflow: Draft â†’ Pending review â†’ Approved â†’ Published.
+ * Content workflow: Draft → Pending review → Approved → Published.
  * Administrators holding `content.publish` may publish directly.
  */
 export class ContentPublishingService {
@@ -174,11 +174,12 @@ export class ContentPublishingService {
     id: string,
     actorId: string,
   ): Promise<void> {
-    await notificationService.notifyScope(
+    await notificationService.notifyAudience(
       {
         district: refIdOrNull(content.district),
         unit: refIdOrNull(content.unit),
         community: refIdOrNull(content.community),
+        committee: refIdOrNull(content.committee),
       },
       {
         type: NOTIFICATION_TYPE.CONTENT_PUBLISHED,
