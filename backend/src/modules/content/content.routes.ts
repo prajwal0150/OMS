@@ -20,6 +20,7 @@ export const contentRoutes = Router();
 /* ---------- Public website ---------- */
 contentRoutes.get('/public', validateQuery(publicContentQuerySchema), contentController.listPublic);
 contentRoutes.get('/public/gallery', contentController.gallery);
+contentRoutes.get('/public/videos', contentController.videos);
 contentRoutes.get('/public/:slug', contentController.getPublicBySlug);
 
 /* ---------- Member portal (visibility aware) ---------- */

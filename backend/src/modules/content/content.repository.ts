@@ -104,6 +104,47 @@ export class ContentRepository extends BaseRepository<ContentDocument> {
     ]);
     return rows;
   }
+
+  /** One row per video of matching content, newest first, paginated. */
+  async videoItems(
+    match: Record<string, unknown>,
+    page: number,
+    limit: number,
+  ): Promise<{
+    items: Array<{ _id: string; videoUrl: string; videoType?: string; thumbnail?: string; caption?: string; title: string; slug: string; publishedAt?: Date }>;
+    total: number;
+  }> {
+    const [result] = await this.aggregate<{
+      items: Array<{ _id: string; videoUrl: string; videoType?: string; thumbnail?: string; caption?: string; title: string; slug: string; publishedAt?: Date }>;
+      total: Array<{ count: number }>;
+    }>([
+      { $match: { ...match, 'videos.0': { $exists: true } } },
+      { $unwind: '$videos' },
+      { $sort: { publishedAt: -1, createdAt: -1, 'videos._id': 1 } },
+      {
+        $facet: {
+          items: [
+            { $skip: (page - 1) * limit },
+            { $limit: limit },
+            {
+              $project: {
+                _id: '$videos._id',
+                videoUrl: '$videos.videoUrl',
+                videoType: '$videos.videoType',
+                thumbnail: '$videos.thumbnail',
+                caption: '$videos.caption',
+                title: '$title',
+                slug: '$slug',
+                publishedAt: '$publishedAt',
+              },
+            },
+          ],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ]);
+    return { items: result?.items ?? [], total: result?.total[0]?.count ?? 0 };
+  }
 }
 
 export const contentRepository = new ContentRepository();
