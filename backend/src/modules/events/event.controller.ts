@@ -5,7 +5,8 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { ApiError } from '../../utils/ApiError';
 import { makeCrudController } from '../../shared/crudController';
 import { buildScopeFilter } from '../../shared/scope';
-import { eventService } from './event.service';
+import { PUBLIC_EVENT_STATUSES, eventService } from './event.service';
+import { eventRegistrationService } from './eventRegistration.service';
 
 const requireUser = (req: Request): AuthUser => {
   if (!req.user) throw ApiError.unauthorized();
@@ -18,7 +19,7 @@ export const eventController = {
   listPublic: asyncHandler(async (req, res: Response) => {
     const { items, meta } = await eventService.listPublic(
       req.query as Record<string, unknown>,
-      { status: { $in: ['SCHEDULED', 'ONGOING', 'COMPLETED'] } },
+      { status: { $in: PUBLIC_EVENT_STATUSES } },
     );
     return ApiResponder.success(res, items, 'Events retrieved', 200, { pagination: meta });
   }),
@@ -42,11 +43,28 @@ export const eventController = {
   }),
 
   myEvents: asyncHandler(async (req, res: Response) => {
-    const { items, meta } = await eventService.myEvents(
-      requireUser(req),
-      req.query as Record<string, unknown>,
+    const user = requireUser(req);
+    const { items, meta } = await eventService.myEvents(user, req.query as Record<string, unknown>);
+    const annotated = await eventRegistrationService.annotateForMember(
+      user,
+      items as unknown as Array<{ _id: unknown }>,
     );
-    return ApiResponder.success(res, items, 'Your events retrieved', 200, { pagination: meta });
+    return ApiResponder.success(res, annotated, 'Your events retrieved', 200, { pagination: meta });
+  }),
+
+  register: asyncHandler(async (req, res: Response) => {
+    const result = await eventRegistrationService.register(requireUser(req), String(req.params.id));
+    return ApiResponder.success(res, result, 'You are registered for this event', 201);
+  }),
+
+  cancelRegistration: asyncHandler(async (req, res: Response) => {
+    const result = await eventRegistrationService.cancel(requireUser(req), String(req.params.id));
+    return ApiResponder.success(res, result, 'Your registration was cancelled');
+  }),
+
+  registrations: asyncHandler(async (req, res: Response) => {
+    const result = await eventRegistrationService.listForEvent(requireUser(req), String(req.params.id));
+    return ApiResponder.success(res, result, 'Registrations retrieved');
   }),
 };
 
