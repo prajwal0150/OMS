@@ -76,6 +76,20 @@ export const documentController = {
     return ApiResponder.success(res, null, 'Document deleted successfully');
   }),
 
+  /**
+   * Streams a document after checking the caller may see it. This is the only
+   * way to fetch a document file: `/uploads/documents` is closed in app.ts.
+   */
+  downloadFile: asyncHandler(async (req, res: Response) => {
+    const file = await documentService.openForDownload(req.user, String(req.params.id));
+    res.setHeader('Content-Type', file.type || 'application/octet-stream');
+    res.setHeader('Content-Length', String(file.size));
+    // `attachment` sets an RFC 6266 Content-Disposition with a safe filename.
+    res.attachment(file.name);
+    file.stream.on('error', () => res.destroy());
+    file.stream.pipe(res);
+  }),
+
   registerDownload: asyncHandler(async (req, res: Response) => {
     await documentService.registerDownload(String(req.params.id));
     return ApiResponder.success(res, null, 'Download recorded');

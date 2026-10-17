@@ -37,6 +37,10 @@ documentRoutes.post(
   validateBody(uploadDocumentSchema),
   documentController.upload,
 );
+// Authorized file download (public documents need no sign-in; the service
+// checks visibility and scope). Counted on every successful download.
+documentRoutes.get('/:id/file', optionalAuthenticate, documentController.downloadFile);
+// Kept for older clients; the file endpoint above now counts downloads itself.
 documentRoutes.post('/:id/download', optionalAuthenticate, documentController.registerDownload);
 
 documentRoutes.use(
