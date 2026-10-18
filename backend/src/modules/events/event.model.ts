@@ -14,6 +14,10 @@ export interface EventDocument extends mongoose.Document {
   startTime?: string;
   endTime?: string;
   capacity?: number;
+  registrationRequired?: boolean;
+  registrationDeadline?: Date;
+  /** Active registrations; kept by the registration service (atomic seat count). */
+  registeredCount?: number;
   status: EventStatus;
   coverImage?: string;
   documents: mongoose.Types.ObjectId[];
@@ -51,6 +55,10 @@ const eventSchema = new mongoose.Schema<EventDocument>(
     startTime: { type: String, trim: true, maxlength: 10 },
     endTime: { type: String, trim: true, maxlength: 10 },
     capacity: { type: Number, min: 0 },
+    /** Members must register in the portal; `capacity` then limits seats. */
+    registrationRequired: { type: Boolean, default: false },
+    registrationDeadline: { type: Date },
+    registeredCount: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: Object.values(EVENT_STATUS),

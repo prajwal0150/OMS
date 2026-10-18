@@ -19,6 +19,16 @@ eventRoutes.get('/public/:id', eventController.getPublic);
 eventRoutes.get('/upcoming', authenticate, eventController.upcoming);
 eventRoutes.get('/monthly', authenticate, eventController.monthly);
 eventRoutes.get('/mine', authenticate, requireMemberAccount, eventController.myEvents);
+// Member registration for events that require it.
+eventRoutes.post('/:id/registration', authenticate, requireMemberAccount, eventController.register);
+eventRoutes.delete('/:id/registration', authenticate, requireMemberAccount, eventController.cancelRegistration);
+// Registrants, for staff inside the event's scope.
+eventRoutes.get(
+  '/:id/registrations',
+  authenticate,
+  requirePermission(PERMISSIONS.EVENT_VIEW),
+  eventController.registrations,
+);
 
 eventRoutes.use(
   createCrudRouter({
