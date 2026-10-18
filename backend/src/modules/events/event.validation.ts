@@ -31,6 +31,8 @@ export const createEventSchema = z.object({
   startTime: optionalString(10),
   endTime: optionalString(10),
   capacity: z.coerce.number().int().min(0).optional(),
+  registrationRequired: z.boolean().optional(),
+  registrationDeadline: optionalDateSchema,
   status: z.enum(Object.values(EVENT_STATUS) as [string, ...string[]]).optional(),
   coverImage: optionalString(400),
   documents: z.union([z.array(z.string()), z.string()]).optional(),

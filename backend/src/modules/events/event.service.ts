@@ -1,4 +1,6 @@
-import { EVENT_LEVEL, EVENT_STATUS, EVENT_TYPE } from '../../constants/enums';
+import { resolveMemberAudience } from '../members/memberAudience';
+import { EVENT_LEVEL, EVENT_STATUS, EVENT_TYPE, NOTIFICATION_TYPE } from '../../constants/enums';
+import { notificationService, type NotificationAudience } from '../notifications/notification.service';
 import { ApiError } from '../../utils/ApiError';
 import { refId } from '../../utils/strings';
 import { ScopedCrudService } from '../../shared/ScopedCrudService';
@@ -7,7 +9,6 @@ import { buildDateRange, combineFilters, readEnum } from '../../shared/queryFilt
 import type { AuthUser } from '../../types/auth';
 import { eventRepository } from './event.repository';
 import type { EventDocument } from './event.model';
-import { memberRepository } from '../members/member.repository';
 import { attendanceRepository } from '../attendance/attendance.repository';
 
 /** An event may only be pinned to a parent that lives in its own district. */
@@ -34,7 +35,96 @@ const resolveParents = async (
   return { unit, community, committee };
 };
 
+/**
+ * Statuses the public website may show. Drafts are unfinished and cancelled
+ * events are withdrawn, so neither is published - in the list or by id.
+ */
+export const PUBLIC_EVENT_STATUSES: string[] = [
+  EVENT_STATUS.SCHEDULED,
+  EVENT_STATUS.ONGOING,
+  EVENT_STATUS.COMPLETED,
+];
+
+/** Who an event is for, from its level and parents. */
+const eventAudience = (event: EventDocument): NotificationAudience => {
+  const district = refId(event.district) ?? null;
+  switch (event.level) {
+    case EVENT_LEVEL.COMMITTEE:
+      return { district, committee: refId(event.committee) ?? null };
+    case EVENT_LEVEL.COMMUNITY:
+      return { district, unit: refId(event.unit) ?? null, community: refId(event.community) ?? null };
+    case EVENT_LEVEL.UNIT:
+      return { district, unit: refId(event.unit) ?? null };
+    default:
+      return { district };
+  }
+};
+
+const LIVE_EVENT_STATUSES: string[] = [EVENT_STATUS.SCHEDULED, EVENT_STATUS.ONGOING];
+
 export class EventService extends ScopedCrudService<EventDocument> {
+  /** Announces a new event once it is scheduled (drafts stay quiet). */
+  override async create(user: AuthUser, payload: Record<string, unknown>) {
+    const created = await super.create(user, payload);
+    const event = created as unknown as EventDocument;
+    if (event.status === EVENT_STATUS.SCHEDULED) {
+      await this.notifyAudience(event, user.id, 'scheduled');
+    }
+    return created;
+  }
+
+  /**
+   * Notifies the audience when an event leaves draft for the schedule, and
+   * when a live event is cancelled. Ordinary edits do not notify.
+   */
+  override async update(user: AuthUser, id: string, payload: Record<string, unknown>) {
+    const before = await eventRepository.findByIdScoped(id, user, 'Event');
+    const updated = await super.update(user, id, payload);
+    const after = updated as unknown as EventDocument;
+    if (before.status === EVENT_STATUS.DRAFT && after.status === EVENT_STATUS.SCHEDULED) {
+      await this.notifyAudience(after, user.id, 'scheduled');
+    } else if (
+      LIVE_EVENT_STATUSES.includes(String(before.status)) &&
+      after.status === EVENT_STATUS.CANCELLED
+    ) {
+      await this.notifyAudience(after, user.id, 'cancelled');
+    }
+    return updated;
+  }
+
+  private async notifyAudience(
+    event: EventDocument,
+    actorId: string,
+    change: 'scheduled' | 'cancelled',
+  ): Promise<void> {
+    const id = String(event._id);
+    const when = new Date(event.startDate).toDateString();
+    await notificationService.notifyAudience(eventAudience(event), {
+      type: NOTIFICATION_TYPE.EVENT,
+      title: change === 'scheduled' ? `New event: ${event.title}` : `Event cancelled: ${event.title}`,
+      message:
+        change === 'scheduled'
+          ? `${when}${event.location ? ` at ${event.location}` : ''}.`
+          : `The event planned for ${when} has been cancelled.`,
+      link: `/events/${id}`,
+      entity: 'Event',
+      entityId: id,
+      createdBy: actorId,
+    });
+  }
+
+  /**
+   * Public event detail. The inherited lookup has no filter at all, so a
+   * draft or cancelled event was readable by anyone who had its id.
+   */
+  override async getPublicById(id: string): Promise<any> {
+    const event = await super.getPublicById(id);
+    if (!PUBLIC_EVENT_STATUSES.includes(String(event.status))) {
+      throw ApiError.notFound('Event not found');
+    }
+    return event;
+  }
+
   constructor() {
     super({
       entityLabel: 'Event',
@@ -116,13 +206,21 @@ export class EventService extends ScopedCrudService<EventDocument> {
 
   /** Member portal: events relevant to the member's unit, community or district. */
   async myEvents(user: AuthUser, query: Record<string, unknown>) {
-    if (!user.member) throw ApiError.forbidden('No member profile linked to this account');
-    const member = await memberRepository.findByIdScoped(user.member, user, 'Member');
+    const audience = await resolveMemberAudience(user);
     const scopeConditions: Record<string, unknown>[] = [{ level: 'DISTRICT' }];
-    if (member.unit) scopeConditions.push({ unit: member.unit });
-    if (member.communities?.length) scopeConditions.push({ community: { $in: member.communities } });
+    if (audience.unit) scopeConditions.push({ unit: audience.unit });
+    if (audience.communities.length > 0) scopeConditions.push({ community: { $in: audience.communities } });
+    if (audience.committees.length > 0) scopeConditions.push({ committee: { $in: audience.committees } });
 
-    const filter = combineFilters({ $or: scopeConditions }) as Record<string, unknown>;
+    // `upcoming=true`: only what is still ahead (the dashboard's next events).
+    const upcoming =
+      query.upcoming === 'true'
+        ? {
+            status: { $in: [EVENT_STATUS.SCHEDULED, EVENT_STATUS.ONGOING] },
+            startDate: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+          }
+        : {};
+    const filter = combineFilters({ $or: scopeConditions }, upcoming) as Record<string, unknown>;
     return eventRepository.list(user, { ...query, limit: query.limit ?? 50 }, filter);
   }
 }
