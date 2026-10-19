@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { BaseRepository } from '../../shared/BaseRepository';
 import { MemberModel } from './member.model';
 import type { MemberDocument } from './member.model';
+import type { CommitteePosition } from '../../constants/enums';
 
 const POPULATE = [
   { path: 'district', select: 'name code province' },
@@ -18,6 +19,13 @@ export class MemberRepository extends BaseRepository<MemberDocument> {
       defaultSort: 'createdAt',
       populate: POPULATE,
     });
+  }
+
+  /** A member account's scope is `{ member: <id> }`: on this collection, `_id`. */
+  protected override translateScope(filter: Record<string, unknown>): Record<string, unknown> {
+    if (!('member' in filter)) return filter;
+    const { member, ...rest } = filter;
+    return { ...rest, _id: member };
   }
 
   async findByMemberId(memberId: string): Promise<MemberDocument | null> {
@@ -45,7 +53,7 @@ export class MemberRepository extends BaseRepository<MemberDocument> {
     update: Record<string, unknown>,
   ): Promise<void> {
     await MemberModel.updateOne(
-      { _id: memberId, 'committeePositions.committee': committeeId, 'committeePositions.position': position },
+      { _id: memberId, 'committeePositions.committee': committeeId, 'committeePositions.position': position as CommitteePosition },
       {
         $set: {
           'committeePositions.$.role': update.role,
@@ -102,6 +110,12 @@ export class MemberRepository extends BaseRepository<MemberDocument> {
       { $project: { createdAt: 1, _id: 0 } },
     ]);
     return rows.map((row) => row.createdAt);
+  }
+
+  /** Ids of every member record matching the filter, without pagination. */
+  async idsWhere(filter: Record<string, unknown>): Promise<string[]> {
+    const rows = await MemberModel.find(filter).select('_id').lean().exec();
+    return rows.map((row) => String(row._id));
   }
 }
 
