@@ -471,7 +471,7 @@ export class MemberService {
     return updated;
   }
 
-  /** Member self service â€” organization fields cannot be changed here. */
+  /** Member self service — organization fields cannot be changed here. */
   async updateOwnProfile(
     user: AuthUser,
     id: string,

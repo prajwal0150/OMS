@@ -30,7 +30,7 @@ export interface CreatedAccountResult {
 }
 
 /**
- * Member login accounts. Accounts are created by an administrator only â€”
+ * Member login accounts. Accounts are created by an administrator only —
  * there is no public registration anywhere. New accounts must change the
  * password on first sign in (`forcePasswordChange = true`).
  */
