@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { BaseRepository } from '../../shared/BaseRepository';
 import { NotificationModel } from './notification.model';
 import type { NotificationDocument } from './notification.model';
@@ -31,18 +32,23 @@ export class NotificationRepository extends BaseRepository<NotificationDocument>
   }
 
   async typeBreakdown(recipientId: string) {
-    const rows = await this.aggregate<{ _id: string; count: number }>([
-      { $match: { recipient: { $exists: true }, isRead: false } },
+    return this.aggregate<{ _id: string; count: number }>([
+      { $match: { recipient: new mongoose.Types.ObjectId(recipientId), isRead: false } },
       { $group: { _id: '$type', count: { $sum: 1 } } },
     ]);
-    void recipientId;
-    return rows;
   }
 
-  async insertNotifications(entries: Record<string, unknown>[]): Promise<number> {
-    if (entries.length === 0) return 0;
+  /** Deletes a notification only when it belongs to the recipient. */
+  async removeForRecipient(recipientId: string, notificationId: string): Promise<boolean> {
+    const result = await NotificationModel.deleteOne({ _id: notificationId, recipient: recipientId }).exec();
+    return result.deletedCount > 0;
+  }
+
+  /** Stores notifications and returns them as plain objects. */
+  async insertNotifications(entries: Record<string, unknown>[]): Promise<Record<string, unknown>[]> {
+    if (entries.length === 0) return [];
     const created = await NotificationModel.insertMany(entries);
-    return created.length;
+    return created.map((document) => (document as unknown as { toObject(): Record<string, unknown> }).toObject());
   }
 }
 
