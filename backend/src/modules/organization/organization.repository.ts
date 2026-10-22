@@ -19,7 +19,7 @@ export class OrganizationRepository extends BaseRepository<OrganizationDocument>
   }
 
   async updateSingleton(data: Record<string, unknown>): Promise<OrganizationDocument | null> {
-    return OrganizationModel.findOneAndUpdate({}, { $set: data }, { new: true, runValidators: true })
+    return OrganizationModel.findOneAndUpdate({}, { $set: data }, { returnDocument: 'after', runValidators: true })
       .populate(POPULATE)
       .lean<OrganizationDocument>()
       .exec();
