@@ -15,6 +15,8 @@ export interface RefreshTokenRecord {
 }
 
 export interface UserDocument extends mongoose.Document {
+  /** String form of `_id` (a virtual on hydrated documents). Mongoose 9 no longer declares it on Document. */
+  id: string;
   firstName: string;
   middleName?: string;
   lastName: string;

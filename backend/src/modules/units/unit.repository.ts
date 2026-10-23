@@ -12,6 +12,17 @@ export class UnitRepository extends BaseRepository<UnitDocument> {
     });
   }
 
+  /**
+   * Unit scoped roles carry `{ unit: <id> }`, but a unit has no `unit` field -
+   * it *is* the unit. `strictQuery` drops unknown paths, so without this a unit
+   * admin listed every unit of the district instead of only their own.
+   */
+  protected override translateScope(filter: Record<string, unknown>): Record<string, unknown> {
+    if (!('unit' in filter)) return filter;
+    const { unit, ...rest } = filter;
+    return { ...rest, _id: unit };
+  }
+
   async findByCode(districtId: string, code: string): Promise<UnitDocument | null> {
     return this.findOne({ district: districtId, code: code.toUpperCase() });
   }
