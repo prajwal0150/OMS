@@ -1,6 +1,8 @@
 import { BaseRepository } from '../../shared/BaseRepository';
 import { RoleModel } from './role.model';
 import type { RoleDocument } from './role.model';
+import type { RoleName } from '../../constants/roles';
+import type { Permission } from '../../constants/permissions';
 
 export class RoleRepository extends BaseRepository<RoleDocument> {
   constructor() {
@@ -16,17 +18,23 @@ export class RoleRepository extends BaseRepository<RoleDocument> {
   }
 
   async findByNames(names: string[]): Promise<RoleDocument[]> {
-    return RoleModel.find({ name: { $in: names } }).lean<RoleDocument[]>().exec();
+    return RoleModel.find({ name: { $in: names as RoleName[] } }).lean<RoleDocument[]>().exec();
   }
 
   async updatePermissions(name: string, permissions: string[]): Promise<RoleDocument | null> {
     return RoleModel.findOneAndUpdate(
-      { name },
+      { name: name as RoleName },
       { $set: { permissions } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     )
       .lean<RoleDocument>()
       .exec();
+  }
+
+  /** Names of the roles currently granted a permission (roles are editable). */
+  async namesWithPermission(permission: string): Promise<string[]> {
+    const rows = await RoleModel.find({ permissions: permission as Permission }).select('name').lean().exec();
+    return rows.map((row) => String(row.name));
   }
 }
 

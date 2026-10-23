@@ -97,6 +97,8 @@ export class ReportAnalyticsService {
         attendanceTrend,
         eventParticipation,
         contentActivity,
+        /** 26 weeks of daily check-ins for the activity calendar. */
+        activityCalendar: await attendanceService.dailyCheckIns(user, 182),
       },
     };
   }
