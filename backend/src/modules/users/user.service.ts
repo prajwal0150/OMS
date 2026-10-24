@@ -58,11 +58,12 @@ export class UserDirectoryService {
       if (user.district) filter.district = user.district;
       if (user.unit) filter.unit = user.unit;
     }
-    const rows = await UserModel.aggregate<{ _id: RoleName; count: number }>([
+    // Through the repository so the string ids in `filter` are cast.
+    const rows = await userRepository.aggregate<{ _id: RoleName; count: number }>([
       { $match: filter },
       { $group: { _id: '$role', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
-    ]).exec();
+    ]);
 
     return rows.map((row) => ({ role: row._id, label: row._id, count: row.count }));
   }

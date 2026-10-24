@@ -1,6 +1,7 @@
 import { BaseRepository } from '../../shared/BaseRepository';
 import { UserModel } from './user.model';
 import type { RefreshTokenRecord, UserDocument } from './user.model';
+import type { RoleName } from '../../constants/roles';
 
 const POPULATE = [
   { path: 'district', select: 'name code province country' },
@@ -117,14 +118,20 @@ export class UserRepository extends BaseRepository<UserDocument> {
   }
 
   async countByRole(roleName: string): Promise<number> {
-    return UserModel.countDocuments({ role: roleName }).exec();
+    return UserModel.countDocuments({ role: roleName as RoleName }).exec();
   }
 
   async countScoped(
     filter: Record<string, unknown>,
     roleNames: string[],
   ): Promise<number> {
-    return UserModel.countDocuments({ ...filter, role: { $in: roleNames } }).exec();
+    return UserModel.countDocuments({ ...filter, role: { $in: roleNames as RoleName[] } }).exec();
+  }
+
+  /** Ids of every account matching the filter, without pagination. */
+  async idsWhere(filter: Record<string, unknown>): Promise<string[]> {
+    const rows = await UserModel.find(filter).select('_id').lean().exec();
+    return rows.map((row) => String(row._id));
   }
 }
 
