@@ -3,6 +3,20 @@ import { app } from './app';
 import { env } from './config/env';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { logger } from './utils/logger';
+import { announcementService } from './modules/announcements/announcement.service';
+
+/** How often scheduled announcements are checked for their publish date. */
+const SCHEDULE_TICK_MS = 60_000;
+
+const startScheduler = () => {
+  const timer = setInterval(() => {
+    announcementService.dispatchDueNotifications().catch((error: unknown) => {
+      logger.error('Scheduled announcement notifications failed', error);
+    });
+  }, SCHEDULE_TICK_MS);
+  // Never keep the process alive just for the scheduler.
+  timer.unref();
+};
 
 const server = http.createServer(app);
 
@@ -19,6 +33,8 @@ const start = async () => {
     });
 
     await connectDatabase();
+
+    startScheduler();
 
     server.listen(env.PORT, () => {
       logger.info(
