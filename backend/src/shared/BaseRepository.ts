@@ -1,5 +1,5 @@
 ﻿import mongoose from 'mongoose';
-import type { FilterQuery, Model, PipelineStage, PopulateOptions, SortOrder } from 'mongoose';
+import type { QueryFilter, Model, PipelineStage, PopulateOptions, SortOrder } from 'mongoose';
 import type { AuthUser } from '../types/auth';
 import type { PaginationMeta } from '../types/api';
 import { ApiError } from '../utils/ApiError';
@@ -64,14 +64,24 @@ export class BaseRepository<TDocument extends mongoose.Document> {
     } as unknown as TDocumentLike;
   }
 
-  buildSearchFilter(search?: string): FilterQuery<TDocument> {
+  buildSearchFilter(search?: string): QueryFilter<TDocument> {
     if (!search || search.trim().length === 0 || this.searchableFields.length === 0) {
       return {};
     }
     const pattern = new RegExp(escapeRegex(search.trim()), 'i');
     return {
       $or: this.searchableFields.map((field) => ({ [field]: pattern })),
-    } as FilterQuery<TDocument>;
+    } as QueryFilter<TDocument>;
+  }
+
+  /**
+   * Adapts a scope filter to this collection. `buildScopeFilter` speaks in the
+   * vocabulary of scoped records (`district`, `unit`, `committee`...), but a
+   * collection that *is* one of those entities identifies itself by `_id`
+   * instead. Such repositories override this; the default leaves it untouched.
+   */
+  protected translateScope(filter: QueryLike): QueryLike {
+    return filter;
   }
 
   /** Merges caller filters, search terms and the caller's organizational scope. */
@@ -79,15 +89,15 @@ export class BaseRepository<TDocument extends mongoose.Document> {
     user: AuthUser | null | undefined,
     filter: QueryLike = {},
     options: { search?: string; scopeOverrides?: QueryLike } = {},
-  ): FilterQuery<TDocument> {
-    const scopeFilter = buildScopeFilter(user, options.scopeOverrides ?? {});
+  ): QueryFilter<TDocument> {
+    const scopeFilter = this.translateScope(buildScopeFilter(user, options.scopeOverrides ?? {}));
     const searchFilter = this.buildSearchFilter(options.search);
-    const conditions: QueryLike[] = [scopeFilter, searchFilter, filter].filter(
+    const conditions: QueryLike[] = [scopeFilter, searchFilter, this.translateScope(filter)].filter(
       (condition) => Object.keys(condition).length > 0,
     );
     if (conditions.length === 0) return {};
-    if (conditions.length === 1) return conditions[0] as FilterQuery<TDocument>;
-    return { $and: conditions } as FilterQuery<TDocument>;
+    if (conditions.length === 1) return conditions[0] as QueryFilter<TDocument>;
+    return { $and: conditions } as QueryFilter<TDocument>;
   }
 
   parseListQuery(query: QueryLike = {}): ListOptions {
@@ -137,7 +147,7 @@ export class BaseRepository<TDocument extends mongoose.Document> {
 
   async findOne(filter: QueryLike): Promise<TDocument | null> {
     const document = await this.model
-      .findOne(filter as FilterQuery<TDocument>)
+      .findOne(filter as QueryFilter<TDocument>)
       .populate(this.getPopulateOptions())
       .lean<TDocument>()
       .exec();
@@ -145,19 +155,19 @@ export class BaseRepository<TDocument extends mongoose.Document> {
   }
 
   async exists(filter: QueryLike): Promise<boolean> {
-    const found = await this.model.exists(filter as FilterQuery<TDocument>).exec();
+    const found = await this.model.exists(filter as QueryFilter<TDocument>).exec();
     return Boolean(found);
   }
 
   /** Finds a document and guarantees it lives inside the caller's scope. */
   async findByIdScoped(id: string, user: AuthUser, entityLabel = 'Record'): Promise<TDocument> {
     if (!mongoose.isValidObjectId(id)) throw ApiError.badRequest('Invalid identifier');
-    const scopeFilter = buildScopeFilter(user);
+    const scopeFilter = this.translateScope(buildScopeFilter(user));
     const conditions: QueryLike[] = [{ _id: id }, scopeFilter].filter(
       (condition) => Object.keys(condition).length > 0,
     );
     const document = await this.model
-      .findOne({ $and: conditions } as FilterQuery<TDocument>)
+      .findOne({ $and: conditions } as QueryFilter<TDocument>)
       .populate(this.getPopulateOptions())
       .lean<TDocument>()
       .exec();
@@ -171,8 +181,10 @@ export class BaseRepository<TDocument extends mongoose.Document> {
   }
 
   async create(data: QueryLike): Promise<TDocument> {
-    const created = await this.model.create(data);
-    return created.toObject() as TDocument;
+    // Callers pass validated payloads; Mongoose 9 types `create()` input as
+    // Partial<RawDocType>, which a generic repository cannot know statically.
+    const created = await this.model.create(data as Partial<TDocument>);
+    return (created as unknown as { toObject(): TDocument }).toObject();
   }
 
   async insertMany(documents: QueryLike[]): Promise<TDocument[]> {
@@ -183,14 +195,14 @@ export class BaseRepository<TDocument extends mongoose.Document> {
   async updateById(id: string, data: QueryLike): Promise<TDocument | null> {
     if (!mongoose.isValidObjectId(id)) throw ApiError.badRequest('Invalid identifier');
     const document = await this.model
-      .findByIdAndUpdate(id, data, { new: true, runValidators: true })
+      .findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true })
       .populate(this.getPopulateOptions())
       .lean<TDocument>()
       .exec();
     return this.withId(document);
   }
 
-  /** Scoped update â€” the caller may only touch documents inside their scope. */
+  /** Scoped update — the caller may only touch documents inside their scope. */
   async updateScoped(
     id: string,
     user: AuthUser,
@@ -216,8 +228,30 @@ export class BaseRepository<TDocument extends mongoose.Document> {
     return this.model.countDocuments(this.buildFilter(user, filter)).exec();
   }
 
+  /**
+   * Runs an aggregation. A leading `$match` is cast to the schema first, the
+   * way find() casts its filter: aggregation passes values through verbatim,
+   * so the string ids in scope filters (`{ district: "<id>" }`) never matched
+   * an ObjectId and every scoped dashboard series came back empty. Only the
+   * first stage is cast - later `$match` stages see computed fields.
+   */
   async aggregate<R>(pipeline: PipelineStage[]): Promise<R[]> {
-    return this.model.aggregate<R>(pipeline).exec();
+    const [first, ...rest] = pipeline;
+    const stages =
+      first && '$match' in first
+        ? [{ $match: this.castMatch(first.$match as Record<string, unknown>) } as PipelineStage, ...rest]
+        : pipeline;
+    return this.model.aggregate<R>(stages).exec();
+  }
+
+  /** Casts a filter to this model's schema types (ObjectIds, dates, enums). */
+  protected castMatch(match: Record<string, unknown>): Record<string, unknown> {
+    try {
+      return this.model.find().cast(this.model, match) as Record<string, unknown>;
+    } catch {
+      // An uncastable value can only fail to match; keep the original filter.
+      return match;
+    }
   }
 
   /** Paginated aggregate, used by the reporting services. */

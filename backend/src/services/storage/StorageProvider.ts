@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { env } from '../../config/env';
@@ -28,6 +30,11 @@ export interface StorageProvider {
   save(input: SaveFileInput): Promise<StoredFile>;
   remove(key: string): Promise<void>;
   getUrl(key: string): string;
+  /**
+   * Opens a stored file for streaming through the API, so access can be
+   * checked per request. Resolves null when the file no longer exists.
+   */
+  open(key: string): Promise<Readable | null>;
 }
 
 const buildFileName = (originalName: string): string => {
@@ -83,6 +90,19 @@ export class LocalStorageProvider implements StorageProvider {
   getUrl(key: string): string {
     return `/uploads/${key}`;
   }
+
+  async open(key: string): Promise<Readable | null> {
+    const resolved = path.resolve(this.root, key);
+    // Keys come from the database, but never let one escape the upload root.
+    if (!resolved.startsWith(path.resolve(this.root) + path.sep)) return null;
+    try {
+      const stats = await fs.stat(resolved);
+      if (!stats.isFile()) return null;
+    } catch {
+      return null;
+    }
+    return createReadStream(resolved);
+  }
 }
 
 /**
@@ -104,5 +124,9 @@ export class UnsupportedStorageProvider implements StorageProvider {
 
   getUrl(key: string): string {
     return key;
+  }
+
+  async open(): Promise<Readable | null> {
+    return null;
   }
 }
