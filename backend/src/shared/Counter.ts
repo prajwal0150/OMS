@@ -20,7 +20,7 @@ export const nextSequence = async (key: string, startAt = 0): Promise<number> =>
   const counter = await CounterModel.findByIdAndUpdate(
     key,
     { $inc: { seq: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
   )
     .lean<{ seq: number }>()
     .exec();

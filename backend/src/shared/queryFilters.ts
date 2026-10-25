@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import { ApiError } from '../utils/ApiError';
 
 type QueryLike = Record<string, unknown>;
@@ -93,11 +93,11 @@ export const buildEqualsFilter = (
   return filter;
 };
 
-export const combineFilters = (...filters: QueryLike[]): FilterQuery<unknown> => {
+export const combineFilters = (...filters: QueryLike[]): QueryFilter<unknown> => {
   const conditions = filters.filter((filter) => Object.keys(filter).length > 0);
   if (conditions.length === 0) return {};
-  if (conditions.length === 1) return conditions[0] as FilterQuery<unknown>;
-  return { $and: conditions } as FilterQuery<unknown>;
+  if (conditions.length === 1) return conditions[0] as QueryFilter<unknown>;
+  return { $and: conditions } as QueryFilter<unknown>;
 };
 
 /** Ensures the regex is a valid pattern, falling back to a literal search. */
