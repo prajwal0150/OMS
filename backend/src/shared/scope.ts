@@ -63,7 +63,7 @@ export const getScopeFromUser = (user: AuthUser): ScopeContext => {
 
 /**
  * Builds a Mongo filter fragment that limits a query to the scope of the user.
- * Scope is always enforced at the database level â€” never by filtering in memory.
+ * Scope is always enforced at the database level — never by filtering in memory.
  */
 export const buildScopeFilter = (
   user?: AuthUser | null,
@@ -85,17 +85,28 @@ export const buildScopeFilter = (
     }
     filter.district = district;
   }
-  if (isUnitScoped(user) || user.role === ROLE_NAMES.COMMUNITY_COORDINATOR) {
+  // A committee member reads within their committee's own unit / community,
+  // matching what `assertWithinScope` already enforces on writes. Before this
+  // a unit committee's member could list every member of the district.
+  const narrowsBelowDistrict =
+    user.role === ROLE_NAMES.COMMUNITY_COORDINATOR || user.role === ROLE_NAMES.COMMITTEE_MEMBER;
+  if (isUnitScoped(user) || narrowsBelowDistrict) {
     if (unit) filter.unit = unit;
   }
-  if (user.role === ROLE_NAMES.COMMUNITY_COORDINATOR && community) {
+  if (narrowsBelowDistrict && community) {
     filter.community = community;
   }
   if (user.role === ROLE_NAMES.COMMITTEE_MEMBER && committee) {
     filter.committee = committee;
   }
   if (user.role === ROLE_NAMES.MEMBER && user.member) {
-    filter._id = user.member;
+    // Named `member`, like every other scope key, after the field that points
+    // at the member. Records that carry it (attendance, accounts) narrow to the
+    // member; the members collection maps it to `_id` (see MemberRepository).
+    // It used to be `_id` directly, which applied the member's id to every
+    // collection and emptied the portal's announcement, event, content,
+    // attendance and document lists.
+    filter.member = user.member;
   }
   return filter;
 };

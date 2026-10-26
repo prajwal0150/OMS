@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp, resolveAllowedOrigins } from '../src/app';
+import { createApp, isPublicApiRead, resolveAllowedOrigins } from '../src/app';
 import { env } from '../src/config/env';
 import {
   describeConnectionError,
@@ -298,5 +298,28 @@ describe('live connection observability', () => {
     // Attaching listeners must not mutate state; /health depends on readyState.
     observeConnection();
     expect(isDatabaseConnected()).toBe(true);
+  });
+});
+describe('API cache headers', () => {
+  it('recognises only GET reads of a module\'s public routes as public', () => {
+    expect(isPublicApiRead('GET', '/content/public')).toBe(true);
+    expect(isPublicApiRead('GET', '/content/public/gallery')).toBe(true);
+    expect(isPublicApiRead('GET', '/contact-messages/public')).toBe(true);
+    expect(isPublicApiRead('POST', '/content/public')).toBe(false);
+    expect(isPublicApiRead('GET', '/members')).toBe(false);
+    expect(isPublicApiRead('GET', '/auth/me')).toBe(false);
+    expect(isPublicApiRead('GET', '/content/publicity')).toBe(false);
+  });
+
+  it('marks private API responses no-store, even errors', async () => {
+    const res = await request(createApp()).get('/api/members');
+    expect(res.status).toBe(401);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('leaves public read endpoints cacheable for the offline website', async () => {
+    const res = await request(createApp()).get('/api/units/public?limit=1');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).not.toBe('no-store');
   });
 });
