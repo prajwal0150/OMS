@@ -51,7 +51,8 @@ describe('Authentication', () => {
     expect(JSON.stringify(response.body)).not.toContain('passwordHash');
     expect(JSON.stringify(response.body)).not.toContain('refreshTokens');
 
-    const cookies = response.headers['set-cookie'] ?? [];
+    // Typed as string | string[] depending on the header; normalise to a list.
+    const cookies = ([] as string[]).concat(response.headers['set-cookie'] ?? []);
     expect(cookies.join(';')).toContain('hps_refresh_token');
   });
 
