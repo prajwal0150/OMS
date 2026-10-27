@@ -14,6 +14,8 @@ import {
   login,
   seedFoundation,
 } from './helpers';
+import { EventModel } from '../src/modules/events/event.model';
+import type { EventStatus } from '../src/constants/enums';
 
 /** Reads the identifier whether a reference is populated or a raw value. */
 const idOf = (value: unknown): string => {
@@ -330,5 +332,42 @@ describe('Events and announcements by district administrators', () => {
       .get('/api/announcements')
       .set(bearer(committeeMemberToken));
     expect(listAnnouncements.status).toBe(200);
+  });
+});
+describe('Public event detail', () => {
+  let districtId: string;
+
+  // The file's first suite already seeded roles and the organization; the
+  // public endpoint needs neither, only a district for the event to live in.
+  beforeAll(async () => {
+    districtId = (await createDistrict('Public Events', 'PEV')).id;
+  });
+
+  const createEvent = async (status: EventStatus): Promise<string> => {
+    const event = await EventModel.create({
+      title: `Event ${status}`,
+      type: EVENT_TYPE.MEETING,
+      level: EVENT_LEVEL.DISTRICT,
+      startDate: new Date(),
+      status,
+      district: districtId,
+    });
+    return String(event._id);
+  };
+
+  it('serves scheduled, ongoing and completed events', async () => {
+    for (const status of [EVENT_STATUS.SCHEDULED, EVENT_STATUS.ONGOING, EVENT_STATUS.COMPLETED]) {
+      const id = await createEvent(status);
+      const response = await request(app).get(`/api/events/public/${id}`);
+      expect(response.status, status).toBe(200);
+    }
+  });
+
+  it('hides draft and cancelled events from anonymous visitors', async () => {
+    for (const status of [EVENT_STATUS.DRAFT, EVENT_STATUS.CANCELLED]) {
+      const id = await createEvent(status);
+      const response = await request(app).get(`/api/events/public/${id}`);
+      expect(response.status, status).toBe(404);
+    }
   });
 });
