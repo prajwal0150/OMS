@@ -1,3 +1,5 @@
+import type { Response as SuperagentResponse } from 'superagent';
+import type { AccountStatus, Gender, MembershipType } from '../src/constants/enums';
 /**
  * Shared fixtures for the integration suites.
  *
@@ -135,8 +137,8 @@ export interface MemberFixtureOptions {
   firstName?: string;
   lastName?: string;
   status?: MemberStatus;
-  gender?: string;
-  membershipType?: string;
+  gender?: Gender;
+  membershipType?: MembershipType;
   createdBy?: string;
 }
 
@@ -170,8 +172,9 @@ export interface UserFixtureOptions {
   district?: string;
   unit?: string;
   community?: string;
+  committee?: string;
   member?: string;
-  status?: string;
+  status?: AccountStatus;
   permissions?: Permission[];
 }
 
@@ -186,6 +189,7 @@ export const createUser = async (options: UserFixtureOptions): Promise<string> =
     ...(options.district ? { district: options.district } : {}),
     ...(options.unit ? { unit: options.unit } : {}),
     ...(options.community ? { community: options.community } : {}),
+    ...(options.committee ? { committee: options.committee } : {}),
     ...(options.member ? { member: options.member } : {}),
     status: options.status ?? ACCOUNT_STATUS.ACTIVE,
     forcePasswordChange: false,
@@ -210,9 +214,11 @@ export const bearer = (token: string): Record<string, string> => ({
 
 /** Collects a binary response body so PDF/Excel payloads can be asserted. */
 export const binaryParser = (
-  response: NodeJS.ReadableStream,
-  callback: (error: Error | null, body?: Buffer) => void,
+  res: SuperagentResponse,
+  callback: (error: Error | null, body: Buffer) => void,
 ): void => {
+  // At runtime superagent hands parsers the Node response stream.
+  const response = res as unknown as NodeJS.ReadableStream;
   const chunks: Buffer[] = [];
   response.on('data', (chunk: Buffer | string) => {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
