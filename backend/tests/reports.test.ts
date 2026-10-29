@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { ROLE_NAMES } from '../src/constants/roles';
@@ -158,6 +159,13 @@ describe('Reports and analytics', () => {
     expect(excel.status).toBe(200);
     expect(excel.headers['content-type']).toContain('spreadsheetml');
     expect((excel.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+    // Read the workbook back: proves it is a valid file and exercises
+    // ExcelJS's zip reader (the overridden unzipper dependency).
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(excel.body as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+    const cells: string[] = [];
+    workbook.eachSheet((sheet) => sheet.eachRow((row) => row.eachCell((cell) => cells.push(String(cell.value)))));
+    expect(cells).toContain(firstMemberId);
 
     const pdf = await request(app)
       .post('/api/reports/generate')
