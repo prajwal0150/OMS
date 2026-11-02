@@ -13,7 +13,8 @@ export interface AdminFormPageProps<TValues extends FieldValues> {
   description?: string;
   backTo?: string;
   breadcrumb?: Array<{ label: string }>;
-  schema: z.ZodType<TValues>;
+  // Input and output must agree: the form edits exactly the values it submits.
+  schema: z.ZodType<TValues, TValues>;
   defaultValues: DefaultValues<TValues>;
   /** Maps the form values onto the API payload. */
   toPayload?: (values: TValues) => Record<string, unknown>;
