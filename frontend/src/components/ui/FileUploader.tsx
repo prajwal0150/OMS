@@ -149,7 +149,7 @@ export function FileUploader({
       {onUpload && files.length > 0 && (
         <div className="flex items-center gap-2">
           <Button size="sm" onClick={onUpload} loading={uploading}>
-            {uploading ? 'Uploading⬦' : 'Upload'}
+            {uploading ? 'Uploading…' : 'Upload'}
           </Button>
           {uploading && (
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">

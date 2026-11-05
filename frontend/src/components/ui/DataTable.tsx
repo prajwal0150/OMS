@@ -178,7 +178,7 @@ export function Pagination({ meta, onPageChange, onLimitChange, itemLabel = 'rec
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted">
-        Showing <span className="font-medium text-slate-700">{from}</span>-
+        Showing <span className="font-medium text-slate-700">{from}</span>–
         <span className="font-medium text-slate-700">{to}</span> of{' '}
         <span className="font-medium text-slate-700">{total}</span> {itemLabel}
       </p>
