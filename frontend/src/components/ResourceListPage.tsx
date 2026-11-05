@@ -104,7 +104,7 @@ export function ResourceListPage<T>({
       <FilterBar
         search={query.search}
         onSearchChange={query.setSearch}
-        searchPlaceholder={searchPlaceholder ?? `Search ${title.toLowerCase()}⬦`}
+        searchPlaceholder={searchPlaceholder ?? `Search ${title.toLowerCase()}…`}
         fields={filters.map((filter) => ({ ...filter, onChange: (value) => query.setFilter(filter.name, value) }))}
         onReset={query.reset}
         actions={toolbarExtra}
@@ -167,7 +167,7 @@ export function DescriptionList({ items }: { items: Array<{ label: string; value
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="text-xs text-muted">{item.label}</dt>
-          <dd className="truncate text-sm text-slate-700">{item.value ?? '-'}</dd>
+          <dd className="truncate text-sm text-slate-700">{item.value ?? '—'}</dd>
         </div>
       ))}
     </dl>
