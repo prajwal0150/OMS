@@ -32,6 +32,7 @@ import {
   StatCard,
   statusTone,
 } from '../../../../../components';
+import { DashboardInsights } from '../../../../../components/charts/DashboardInsights';
 import {
   ChartCard,
   BreakdownBars,
@@ -213,6 +214,8 @@ export function DashboardPage() {
           </ChartCard>
         </Section>
       </div>
+
+      <DashboardInsights data={data} />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Section
