@@ -46,7 +46,7 @@ export function AdminHeader({ onToggleSidebar, title }: AdminHeaderProps) {
     : 'Scoped to your assigned district, unit or community';
 
   return (
-    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-white px-3">
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-white px-3 print:hidden">
       <Button
         variant="ghost"
         size="icon"
