@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import AdminHeader from '../components/AdminHeader';
 import AdminSidebar from '../components/AdminSidebar';
+import { useNotificationStream } from '../../../Notifications/hooks/useNotificationStream';
 
 /**
  * Admin shell: compact sidebar + header + scrollable content area.
@@ -17,13 +18,14 @@ import AdminSidebar from '../components/AdminSidebar';
  */
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  useNotificationStream();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-app-bg">
+    <div className="flex h-screen overflow-hidden bg-app-bg print:block print:h-auto print:overflow-visible print:bg-white">
       <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader onToggleSidebar={() => setSidebarOpen((open) => !open)} />
-        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 lg:p-4">
+        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 lg:p-4 print:overflow-visible print:p-0">
           <Outlet />
         </main>
       </div>
