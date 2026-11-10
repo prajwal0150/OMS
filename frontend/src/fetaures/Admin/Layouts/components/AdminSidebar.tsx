@@ -5,6 +5,7 @@ import { useAuthState } from '../../../Auth/hooks/useAuth';
 import { visibleSections } from '../config/navigation';
 import { sectionsForRole } from '../config/panelNavigation';
 import { Button } from '../../../../components/ui';
+import { InstallAppButton } from '../../../../components/pwa';
 
 export interface SidebarProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function AdminSidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-white transition-transform lg:static lg:z-auto lg:translate-x-0 ${
+        className={`print:hidden fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-white transition-transform lg:static lg:z-auto lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Main navigation"
@@ -91,7 +92,8 @@ export function AdminSidebar({ open, onClose }: SidebarProps) {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-line p-2">
+        <div className="shrink-0 space-y-1 border-t border-line p-2">
+          <InstallAppButton variant="ghost" size="md" className="w-full justify-start! font-normal! text-slate-600" />
           <button
             type="button"
             onClick={() => void logout()}

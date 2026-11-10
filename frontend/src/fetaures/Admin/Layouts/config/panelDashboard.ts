@@ -14,13 +14,22 @@ export type PanelDashboardAction =
   | ReturnType<typeof loadDistrictAdminDashboard>
   | ReturnType<typeof loadUnitAdminDashboard>;
 
+/*
+ * The committee and coordinator workspaces reuse the district / unit
+ * dashboards (see `Workspaces/buildWorkspaceRoutes.tsx`), so they load the
+ * same slice their dashboard page reads from.
+ */
 const LOADERS: Record<AdminPanel, () => PanelDashboardAction> = {
   superAdmin: () => loadSuperAdminDashboard(undefined),
   districtAdmin: () => loadDistrictAdminDashboard(undefined),
   unitAdmin: () => loadUnitAdminDashboard(undefined),
+  districtCommittee: () => loadDistrictAdminDashboard(undefined),
+  unitCommittee: () => loadUnitAdminDashboard(undefined),
+  communityCoordinator: () => loadUnitAdminDashboard(undefined),
+  committeeMember: () => loadUnitAdminDashboard(undefined),
 };
 
-/** Null when the signed-in role has no admin panel (member, committee). */
+/** Null when the signed-in role has no workspace (plain members). */
 export const loadPanelDashboard = (role: string | null): PanelDashboardAction | null => {
   const panel = panelForRole(role);
   return panel ? LOADERS[panel]() : null;
