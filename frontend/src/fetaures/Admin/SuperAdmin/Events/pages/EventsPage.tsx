@@ -10,7 +10,10 @@ import {
   Select,
   Textarea,
 } from '../../../../../components';
-import { Badge, statusTone } from '../../../../../components/ui';
+import { Badge, Toggle, statusTone } from '../../../../../components/ui';
+import { EventRegistrationsButton } from '../../../../../components/events/EventRegistrationsButton';
+import { EventCalendar } from '../../../../../components/events/EventCalendar';
+import { ListCalendarToggle, type EventView } from '../../../../../components/events/ListCalendarToggle';
 import { format } from 'date-fns';
 import { useEvents } from '../hooks/useEvents';
 import { fetchEventList } from '../redux/eventThunk';
@@ -60,6 +63,8 @@ interface EventFormState {
   endDate: string;
   endTime: string;
   capacity: string;
+  registrationRequired: boolean;
+  registrationDeadline: string;
   status: string;
   district: string;
   unit: string;
@@ -79,6 +84,8 @@ const EMPTY: EventFormState = {
   endDate: '',
   endTime: '',
   capacity: '',
+  registrationRequired: false,
+  registrationDeadline: '',
   status: EVENT_STATUS.SCHEDULED,
   district: '',
   unit: '',
@@ -102,6 +109,7 @@ export function EventsPage() {
   const [form, setForm] = useState<EventFormState>(EMPTY);
   const [districts, setDistricts] = useState<OptionItem[]>([]);
   const [removing, setRemoving] = useState<EventRecord | null>(null);
+  const [view, setView] = useState<EventView>('list');
   const [deleting, setDeleting] = useState(false);
 
   const committeeOptions = committees.map((committee) => ({
@@ -141,6 +149,8 @@ export function EventsPage() {
       endDate: dateInput(event.endDate),
       endTime: event.endTime ?? '',
       capacity: event.capacity === undefined ? '' : String(event.capacity),
+      registrationRequired: Boolean(event.registrationRequired),
+      registrationDeadline: dateInput(event.registrationDeadline),
       status: event.status,
       district: refId(event.district) ?? '',
       unit: refId(event.unit) ?? '',
@@ -188,6 +198,10 @@ export function EventsPage() {
     if (form.endDate) payload.endDate = form.endDate;
     if (form.description.trim()) payload.description = form.description.trim();
     if (form.capacity.trim()) payload.capacity = Number(form.capacity);
+    payload.registrationRequired = form.registrationRequired;
+    if (form.registrationRequired && form.registrationDeadline) {
+      payload.registrationDeadline = form.registrationDeadline;
+    }
     // A district level event never carries a unit, community or committee.
     if (form.level !== EVENT_LEVEL.DISTRICT && form.unit) payload.unit = form.unit;
     if (form.level === EVENT_LEVEL.COMMUNITY && form.community) payload.community = form.community;
@@ -237,6 +251,14 @@ export function EventsPage() {
       loading={loading}
       error={error}
       rowKey={(row) => row._id}
+      toolbarExtra={<ListCalendarToggle value={view} onChange={setView} />}
+      renderGrid={
+        view === 'calendar'
+          ? (rows) => (
+              <EventCalendar events={rows} onSelect={can('event.update') ? openEdit : undefined} />
+            )
+          : undefined
+      }
       defaultSort="startDate"
       itemLabel="events"
       columns={[
@@ -272,14 +294,16 @@ export function EventsPage() {
           key: 'unit',
           header: 'Unit',
           priority: false,
-          render: (row) => refName(row.unit) ?? refName(row.district) ?? 'â€”',
+          render: (row) => refName(row.unit) ?? refName(row.district) ?? '—',
         },
         {
           key: 'capacity',
           header: 'Capacity',
           priority: false,
           align: 'right',
-          render: (row) => row.capacity ?? 'â€”',
+          // Events taking registrations show "registered / seats" and open the list.
+          render: (row) =>
+            row.registrationRequired ? <EventRegistrationsButton event={row} /> : (row.capacity ?? '—'),
         },
         {
           key: 'status',
@@ -470,6 +494,25 @@ export function EventsPage() {
             value={form.capacity}
             onChange={(e) => setForm({ ...form, capacity: e.target.value })}
           />
+          <div className="sm:col-span-2 rounded-lg border border-line p-3">
+            <Toggle
+              label="Members register in the portal"
+              hint="Members see a Register button; capacity then limits the seats."
+              checked={form.registrationRequired}
+              onChange={(checked) => setForm({ ...form, registrationRequired: checked })}
+            />
+            {form.registrationRequired && (
+              <div className="mt-3">
+                <Input
+                  label="Registration closes"
+                  type="date"
+                  hint="Optional. Leave blank to accept registrations until the event starts."
+                  value={form.registrationDeadline}
+                  onChange={(e) => setForm({ ...form, registrationDeadline: e.target.value })}
+                />
+              </div>
+            )}
+          </div>
           <Select
             label="Status"
             value={form.status}

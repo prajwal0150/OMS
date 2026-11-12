@@ -128,7 +128,7 @@ export function OrganizationPage() {
               </span>
             )}
             <FileUploader
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept="image/png,image/jpeg,image/webp"
               maxSizeMb={5}
               label="Upload logo"
               hint="PNG, JPG, WEBP or SVG up to 5 MB"
