@@ -68,7 +68,7 @@ export const fetchDocumentStats = async (): Promise<Array<{ _id: string; count: 
   unwrap(await apiClient.get<{ data: Array<{ _id: string; count: number }> }>('/documents/stats'));
 
 export const formatBytes = (bytes?: number): string => {
-  if (!bytes) return '-';
+  if (!bytes) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
