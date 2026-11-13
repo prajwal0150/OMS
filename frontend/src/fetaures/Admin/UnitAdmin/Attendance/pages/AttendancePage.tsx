@@ -49,7 +49,7 @@ export function AttendancePage() {
           key: 'event',
           header: 'Event',
           priority: false,
-          render: (row) => refName(row.event) ?? 'â€”',
+          render: (row) => refName(row.event) ?? '—',
         },
         {
           key: 'status',
@@ -65,7 +65,7 @@ export function AttendancePage() {
           priority: false,
           render: (row) => (
             <span className="whitespace-nowrap text-xs text-slate-600">
-              {row.checkIn ?? 'â€”'} / {row.checkOut ?? 'â€”'}
+              {row.checkIn ?? '—'} / {row.checkOut ?? '—'}
             </span>
           ),
         },
@@ -73,7 +73,7 @@ export function AttendancePage() {
           key: 'remarks',
           header: 'Remarks',
           priority: false,
-          render: (row) => row.remarks ?? 'â€”',
+          render: (row) => row.remarks ?? '—',
         },
       ]}
       filters={[

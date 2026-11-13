@@ -46,7 +46,7 @@ export function CommunitiesPage() {
           key: 'ageGroup',
           header: 'Age group',
           priority: false,
-          render: (row) => row.ageGroup ?? 'â€”',
+          render: (row) => row.ageGroup ?? '—',
         },
         {
           key: 'unit',
