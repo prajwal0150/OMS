@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useDocumentDownload } from '../../../../../hooks/useDocumentDownload';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -127,6 +128,7 @@ const EMPTY_COMPOSER: ComposerState = {
  */
 export function ContentFeedPage() {
   const navigate = useNavigate();
+  const { download: downloadDocumentFile, downloadingId } = useDocumentDownload();
   const { can } = useAuthState();
   const {
     items,
@@ -429,17 +431,24 @@ export function ContentFeedPage() {
                 {documents.length > 0 && (
                   <ul className="mt-3 space-y-1">
                     {documents.map((document, index) => (
-                      <li
-                        key={document._id ?? index}
-                        className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2"
-                      >
-                        <FileText className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                        <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
-                          {document.title ?? document.file?.name ?? 'Document'}
-                        </span>
-                        <span className="shrink-0 text-xs text-muted">
-                          {fileSize(document.file?.size)}
-                        </span>
+                      <li key={document._id ?? index}>
+                        {/* Downloads go through the authorized endpoint. */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (document._id) void downloadDocumentFile({ ...document, _id: document._id });
+                          }}
+                          disabled={!document._id || downloadingId === document._id}
+                          className="flex w-full items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+                        >
+                          <FileText className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
+                            {document.title ?? document.file?.name ?? 'Document'}
+                          </span>
+                          <span className="shrink-0 text-xs text-muted">
+                            {downloadingId === document._id ? 'Downloading…' : fileSize(document.file?.size)}
+                          </span>
+                        </button>
                       </li>
                     ))}
                   </ul>
