@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileSpreadsheet, FileText, Table2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, Printer, Table2 } from 'lucide-react';
+import { ReportPrintHeader } from '../../../../../components/reports/ReportPrintHeader';
 import {
   Button,
   Card,
@@ -127,15 +128,27 @@ export function ReportsPage() {
   const report = data as ReportPayload | null;
   const tables = report?.tables ?? [];
 
+  /** The applied filters in words, for the printed letterhead. */
+  const printedFilters = [
+    filters.unit ? `Unit: ${units.find((option) => option._id === filters.unit)?.name ?? filters.unit}` : null,
+    filters.community
+      ? `Community: ${communities.find((option) => option._id === filters.community)?.name ?? filters.community}`
+      : null,
+    filters.from ? `From: ${filters.from}` : null,
+    filters.to ? `To: ${filters.to}` : null,
+  ].filter((value): value is string => value !== null);
+
   return (
     <div>
-      <PageHeader
-        title="Reports"
-        description="Membership, attendance, committee, event and publishing reports for your scope."
-        breadcrumb={[{ label: 'Admin' }, { label: 'Reports' }]}
-      />
+      <div className="print:hidden">
+        <PageHeader
+          title="Reports"
+          description="Membership, attendance, committee, event and publishing reports for your scope."
+          breadcrumb={[{ label: 'Admin' }, { label: 'Reports' }]}
+        />
+      </div>
 
-      <Card padding="sm" className="mb-3">
+      <Card padding="sm" className="mb-3 print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Select
             label="Report"
@@ -186,6 +199,15 @@ export function ReportsPage() {
                 {format.label}
               </Button>
             ))}
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<Printer className="h-3.5 w-3.5" />}
+              disabled={!report}
+              onClick={() => window.print()}
+            >
+              Print
+            </Button>
           </div>
         )}
       </Card>
@@ -202,6 +224,14 @@ export function ReportsPage() {
         </Card>
       ) : !report ? null : (
         <>
+          <ReportPrintHeader
+            title={report.title}
+            subtitle={report.subtitle}
+            scopeLabel={report.scopeLabel}
+            generatedBy={report.generatedBy}
+            generatedAt={report.generatedAt}
+            filters={printedFilters}
+          />
           {report.summary && report.summary.length > 0 && (
             <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
               {report.summary.slice(0, 10).map((item) => (
@@ -211,7 +241,7 @@ export function ReportsPage() {
           )}
 
           {report.subtitle && (
-            <p className="mb-2 text-sm text-muted">{report.subtitle}</p>
+            <p className="mb-2 text-sm text-muted print:hidden">{report.subtitle}</p>
           )}
 
           {tables.length === 0 ? (
