@@ -1,3 +1,4 @@
+import { unsubscribeFromPush } from '../../Notifications/services/pushSubscription';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import apiClient, { normalizeApiError, tokenStorage, unwrap } from '../../../services/api/apiClient';
 import type { AuthUser, Session } from '../../../types';
@@ -53,6 +54,9 @@ export const logoutThunk = createAsyncThunk<void, void, { rejectValue: string }>
   'auth/logout',
   async () => {
     try {
+      // Stop pushes to this device for the departing account while the
+      // session is still valid (a shared device must not keep receiving them).
+      await unsubscribeFromPush().catch(() => undefined);
       await apiClient.post('/auth/logout');
     } catch {
       // Signing out locally must always succeed, even if the network fails.

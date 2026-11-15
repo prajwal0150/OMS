@@ -42,7 +42,7 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
  * Central authorization context. Components ask `can(...)` instead of
- * duplicating role logic - the backend remains the authority.
+ * duplicating role logic — the backend remains the authority.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
@@ -98,7 +98,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: user?.role ?? null,
       permissions,
       mustChangePassword,
-      loading: status === 'loading',
+      // Until the stored session has been checked, guards must wait: the
+      // restore request is dispatched after the first render, so treating
+      // that first render as "signed out" bounced every deep link (a portal
+      // page, a push notification's /notifications) through /login.
+      loading: status === 'loading' || !initialized,
       error,
       login,
       logout,
@@ -108,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canAny: (...list) => list.some((item) => permissions.includes(item)),
       canAll: (...list) => list.length > 0 && list.every((item) => permissions.includes(item)),
     };
-  }, [user, mustChangePassword, status, error, login, logout, changePassword, clearError]);
+  }, [user, mustChangePassword, status, initialized, error, login, logout, changePassword, clearError]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
