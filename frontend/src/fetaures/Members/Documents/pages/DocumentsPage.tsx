@@ -9,7 +9,8 @@ import {
   Pagination,
   Skeleton,
 } from '../../../../components/ui';
-import { formatBytes, registerDownload } from '../../../../services/api/documentService';
+import { formatBytes } from '../../../../services/api/documentService';
+import { useDocumentDownload } from '../../../../hooks/useDocumentDownload';
 import { MemberToolbar } from '../../components/MemberToolbar';
 import { usePortalList } from '../../hooks/usePortalData';
 import { fetchMyDocuments } from '../../services/memberPortalService';
@@ -19,12 +20,8 @@ export function MemberDocumentsPage() {
   const { items, pagination, loading, error, setPage, search, setSearch, refresh } =
     usePortalList<DocumentFile>(fetchMyDocuments);
 
-  const open = (document: DocumentFile) => {
-    if (!document.file?.url) return;
-    // Record the download server-side, then open the stored file.
-    void registerDownload(document._id);
-    window.open(document.file.url, '_blank', 'noopener,noreferrer');
-  };
+  // Files are fetched through the authorized endpoint, which also counts them.
+  const { download, downloadingId } = useDocumentDownload();
 
   return (
     <div>
@@ -91,10 +88,11 @@ export function MemberDocumentsPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => open(document)}
+                      onClick={() => void download(document)}
+                      loading={downloadingId === document._id}
                       leftIcon={<Download className="h-3.5 w-3.5" />}
                     >
-                      Open
+                      {downloadingId === document._id ? 'Downloading…' : 'Download'}
                     </Button>
                   </td>
                 </tr>

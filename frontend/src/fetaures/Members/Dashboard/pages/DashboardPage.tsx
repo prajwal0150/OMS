@@ -38,8 +38,11 @@ import {
   type ContentRecord,
   type EventRecord,
   type Member,
+  type PaginatedResult,
 } from '../../../../types';
 import { resolveAssetUrl } from '../../../../services/api/httpClient';
+import { SegmentedBar } from '../../../../components/charts/DashboardInsights';
+import { STATUS_COLORS } from '../../../../components/charts/chartColors';
 
 export function MemberDashboardPage() {
   const { displayName } = useAuthState();
@@ -49,8 +52,8 @@ export function MemberDashboardPage() {
     useCallback(() => fetchMyAttendanceSummary(), []),
   );
   const committees = usePortalData<Committee[]>(useCallback(() => fetchMyCommittees(), []));
-  const events = usePortalData<{ items: EventRecord[] }>(
-    useCallback(() => fetchMyEvents({ limit: 4 }), []),
+  const events = usePortalData<PaginatedResult<EventRecord>>(
+    useCallback(() => fetchMyEvents({ limit: 4, upcoming: 'true', sort: 'startDate', order: 'asc' }), []),
   );
   const content = usePortalData<{ items: ContentRecord[] }>(
     useCallback(() => fetchMyContent({ limit: 4 }), []),
@@ -74,7 +77,12 @@ export function MemberDashboardPage() {
       icon: ClipboardCheck,
       to: '/portal/attendance',
     },
-    { label: 'Events', value: events.data?.items.length ?? 0, icon: CalendarDays, to: '/portal/events' },
+    {
+      label: 'Upcoming events',
+      value: events.data?.meta?.pagination?.total ?? events.data?.items.length ?? 0,
+      icon: CalendarDays,
+      to: '/portal/events',
+    },
     {
       label: 'Committees',
       value: committees.data?.length ?? 0,
@@ -106,6 +114,22 @@ export function MemberDashboardPage() {
           </Link>
         ))}
       </div>
+
+      <Card padding="sm">
+        <p className="text-sm font-semibold text-secondary">My attendance</p>
+        <p className="mt-0.5 text-xs text-muted">How you were recorded across every event so far.</p>
+        <div className="mt-3">
+          <SegmentedBar
+            emptyMessage="No attendance has been recorded for you yet."
+            segments={[
+              { key: 'present', label: 'Present', value: summary.data?.present ?? 0, color: STATUS_COLORS.good },
+              { key: 'late', label: 'Late', value: summary.data?.late ?? 0, color: STATUS_COLORS.warning },
+              { key: 'excused', label: 'Excused', value: summary.data?.excused ?? 0, color: STATUS_COLORS.neutral },
+              { key: 'absent', label: 'Absent', value: summary.data?.absent ?? 0, color: STATUS_COLORS.critical },
+            ]}
+          />
+        </div>
+      </Card>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Section
