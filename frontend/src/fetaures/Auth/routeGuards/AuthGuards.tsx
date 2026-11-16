@@ -6,7 +6,7 @@ import { selectIsAdministrator } from '../redux/authSelector';
 import { Spinner, ErrorState } from '../../../components/ui';
 
 /**
- * Frontend route guards. These are a UX convenience only - the Express
+ * Frontend route guards. These are a UX convenience only — the Express
  * middleware always re-checks authentication, permissions and scope.
  */
 
@@ -35,7 +35,7 @@ function FullPageLoader() {
     <div className="flex min-h-screen items-center justify-center bg-app-bg">
       <div className="flex items-center gap-2 text-sm text-muted">
         <Spinner />
-        Loading your workspace⬦
+        Loading your workspace…
       </div>
     </div>
   );
@@ -55,7 +55,9 @@ export function ProtectedRoute({
   const location = useLocation();
 
   if (loading) return <FullPageLoader />;
-  if (!isAuthenticated) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+  }
 
   // An admin panel session must never fall through to the member portal.
   if (membersOnly && isAdministrator) return <Navigate to="/admin" replace />;
@@ -76,11 +78,20 @@ export function ProtectedRoute({
   return <>{children}</>;
 }
 
-/** Only signed-out visitors reach the public auth pages. */
+/**
+ * Only signed-out visitors reach the public auth pages. A signed-in visitor
+ * goes back to the page that sent them here (when it is a path of this app),
+ * otherwise to their own home.
+ */
 export function PublicOnlyRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, loading, role } = useAuthState();
+  const location = useLocation();
   if (loading) return <FullPageLoader />;
-  if (isAuthenticated) return <Navigate to={role === 'MEMBER' ? '/portal' : '/admin'} replace />;
+  if (isAuthenticated) {
+    const from = (location.state as { from?: unknown } | null)?.from;
+    const safeFrom = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
+    return <Navigate to={safeFrom ?? (role === 'MEMBER' ? '/portal' : '/admin')} replace />;
+  }
   return <>{children}</>;
 }
 

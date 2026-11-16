@@ -69,7 +69,7 @@ export function ResetPasswordPage() {
             <div className="space-y-2 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-success" aria-hidden />
               <p className="text-sm text-slate-700">
-                Your password has been reset. Redirecting you to sign in⬦
+                Your password has been reset. Redirecting you to sign in…
               </p>
             </div>
           ) : invalidToken ? (
