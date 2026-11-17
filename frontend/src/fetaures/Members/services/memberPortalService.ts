@@ -48,3 +48,13 @@ export const fetchMyAnnouncements = (
 export const fetchMyDocuments = (
   params?: Record<string, unknown>,
 ): Promise<PaginatedResult<DocumentFile>> => getList<DocumentFile>('/documents/mine', params);
+
+/** Takes a seat at an event that requires registration. */
+export const registerForEvent = async (eventId: string): Promise<void> => {
+  await apiClient.post(`/events/${eventId}/registration`);
+};
+
+/** Gives the seat back (before the event starts). */
+export const cancelEventRegistration = async (eventId: string): Promise<void> => {
+  await apiClient.delete(`/events/${eventId}/registration`);
+};
