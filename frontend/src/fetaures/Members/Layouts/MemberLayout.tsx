@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthState } from '../../Auth/hooks/useAuth';
+import { InstallAppButton } from '../../../components/pwa';
+import { useNotificationStream } from '../../Notifications/hooks/useNotificationStream';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { loadUnreadCount } from '../../Notifications/redux/notificationThunk';
 import { selectUnreadCount } from '../../Notifications/redux/notificationSelector';
@@ -45,6 +47,7 @@ export function MemberLayout() {
   const [open, setOpen] = useState(false);
   const { displayName, initials, logout } = useAuthState();
   const unread = useAppSelector(selectUnreadCount);
+  useNotificationStream();
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -81,7 +84,8 @@ export function MemberLayout() {
           <Brand />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-2">{navigation}</div>
-        <div className="shrink-0 border-t border-line p-2">
+        <div className="shrink-0 space-y-1 border-t border-line p-2">
+          <InstallAppButton variant="ghost" size="md" className="w-full justify-start! font-normal! text-slate-600" />
           <SignOutButton onSignOut={logout} />
         </div>
       </aside>
@@ -128,6 +132,7 @@ export function MemberLayout() {
         {open && (
           <div className="max-h-[calc(100vh-3rem)] shrink-0 overflow-y-auto border-b border-line bg-white p-2 lg:hidden">
             {navigation}
+            <InstallAppButton variant="ghost" size="md" className="w-full justify-start! font-normal! text-slate-600" />
             <SignOutButton onSignOut={logout} />
           </div>
         )}

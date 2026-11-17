@@ -1,7 +1,10 @@
-﻿import { format } from 'date-fns';
-import { CalendarDays, Clock, MapPin } from 'lucide-react';
+﻿import { useState } from 'react';
+import { format } from 'date-fns';
+import toast from 'react-hot-toast';
+import { CalendarDays, CheckCircle2, Clock, MapPin } from 'lucide-react';
 import {
   Badge,
+  Button,
   Card,
   EmptyState,
   ErrorState,
@@ -11,12 +14,95 @@ import {
 } from '../../../../components/ui';
 import { MemberToolbar } from '../../components/MemberToolbar';
 import { usePortalList } from '../../hooks/usePortalData';
-import { fetchMyEvents } from '../../services/memberPortalService';
+import {
+  cancelEventRegistration,
+  fetchMyEvents,
+  registerForEvent,
+} from '../../services/memberPortalService';
 import { humanize, type EventRecord } from '../../../../types';
+import { normalizeApiError } from '../../../../services/api/apiClient';
+import { EventCalendar } from '../../../../components/events/EventCalendar';
+import { ListCalendarToggle, type EventView } from '../../../../components/events/ListCalendarToggle';
+
+/** Why registration is not possible right now, or null when it is open. */
+const registrationBlocker = (event: EventRecord): string | null => {
+  if (event.status !== 'SCHEDULED') return 'Registration is closed';
+  const now = new Date();
+  if (new Date(event.startDate) < now) return 'This event has started';
+  if (event.registrationDeadline && new Date(event.registrationDeadline) < now) return 'Registration closed';
+  if (event.capacity && (event.registeredCount ?? 0) >= event.capacity) return 'Fully booked';
+  return null;
+};
+
+function RegistrationControl({ event, onChanged }: { event: EventRecord; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (!event.registrationRequired) return null;
+
+  const act = async (action: () => Promise<void>, success: string) => {
+    setBusy(true);
+    try {
+      await action();
+      toast.success(success);
+      onChanged();
+    } catch (error) {
+      // Server answers win: e.g. someone took the last seat meanwhile.
+      toast.error(normalizeApiError(error).message);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const seatsLeft = event.capacity ? Math.max(0, event.capacity - (event.registeredCount ?? 0)) : null;
+  const started = new Date(event.startDate) < new Date();
+
+  if (event.myRegistration) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+        <Badge tone="success">
+          <CheckCircle2 className="h-3 w-3" aria-hidden /> Registered
+        </Badge>
+        {!started && (
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={busy}
+            onClick={() => void act(() => cancelEventRegistration(event._id), 'Your registration was cancelled.')}
+          >
+            Cancel registration
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const blocker = registrationBlocker(event);
+  return (
+    <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+      {blocker ? (
+        <span className="text-xs text-muted">{blocker}</span>
+      ) : (
+        <Button
+          size="sm"
+          loading={busy}
+          onClick={() => void act(() => registerForEvent(event._id), 'You are registered.')}
+        >
+          Register
+        </Button>
+      )}
+      {seatsLeft !== null && !blocker && (
+        <span className="text-[11px] text-muted">
+          {seatsLeft} seat{seatsLeft === 1 ? '' : 's'} left
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function MyEventsPage() {
   const { items, pagination, loading, error, setPage, search, setSearch, refresh } =
     usePortalList<EventRecord>(fetchMyEvents);
+  const [view, setView] = useState<EventView>('list');
 
   return (
     <div>
@@ -26,6 +112,10 @@ export function MyEventsPage() {
         search={search}
         onSearchChange={setSearch}
       />
+
+      <div className="mb-3">
+        <ListCalendarToggle value={view} onChange={setView} />
+      </div>
 
       {error ? (
         <ErrorState message={error} onRetry={refresh} />
@@ -43,6 +133,8 @@ export function MyEventsPage() {
             icon={<CalendarDays className="h-5 w-5" />}
           />
         </Card>
+      ) : view === 'calendar' ? (
+        <EventCalendar events={items} />
       ) : (
         <div className="space-y-2">
           {items.map((event) => (
@@ -83,6 +175,7 @@ export function MyEventsPage() {
                   )}
                 </div>
               </div>
+              <RegistrationControl event={event} onChanged={refresh} />
             </Card>
           ))}
         </div>
