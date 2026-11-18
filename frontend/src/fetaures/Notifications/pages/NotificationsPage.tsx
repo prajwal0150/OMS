@@ -29,6 +29,9 @@ import {
   selectUnreadCount,
 } from '../redux/notificationSelector';
 import { humanize } from '../../../types';
+import { useAuthState } from '../../Auth/hooks/useAuth';
+import { notificationTarget } from '../utils/notificationTarget';
+import { DesktopAlertsToggle } from '../components/DesktopAlertsToggle';
 
 /** Shared notifications screen used by both the admin and the member portal. */
 export function NotificationsPage() {
@@ -40,6 +43,7 @@ export function NotificationsPage() {
   const unread = useAppSelector(selectUnreadCount);
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
+  const { role } = useAuthState();
 
   useEffect(() => {
     void dispatch(loadNotifications({ page, limit: 15 }));
@@ -54,7 +58,8 @@ export function NotificationsPage() {
             {unread > 0 ? `${unread} unread notification${unread === 1 ? '' : 's'}` : 'You are all caught up'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DesktopAlertsToggle />
           <Button
             size="sm"
             variant="outline"
@@ -128,13 +133,13 @@ export function NotificationsPage() {
                   notification text; from sm up it sits inline as before.
                 */}
                 <div className="flex w-full shrink-0 flex-wrap items-center gap-1 sm:w-auto">
-                  {notification.link && (
+                  {notificationTarget(notification, role) && (
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => {
                         void dispatch(markRead(notification._id));
-                        navigate(notification.link as string);
+                        navigate(notificationTarget(notification, role) as string);
                       }}
                     >
                       Open
