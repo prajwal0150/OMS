@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { normalizeApiError } from '../../../services/api/apiClient';
 import {
   deleteNotification,
@@ -86,7 +86,18 @@ export const removeNotification = createAsyncThunk<string, string, { rejectValue
 const notificationSlice = createSlice({
   name: 'notifications',
   initialState,
-  reducers: {},
+  reducers: {
+    /** A notification pushed by the realtime stream. */
+    notificationReceived(state, action: PayloadAction<NotificationItem>) {
+      if (state.items.some((entry) => entry._id === action.payload._id)) return;
+      state.items.unshift(action.payload);
+      if (!action.payload.isRead) state.unread += 1;
+    },
+    /** Authoritative unread count sent when the stream (re)connects. */
+    unreadSynced(state, action: PayloadAction<number>) {
+      state.unread = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(loadNotifications.pending, (state) => {
@@ -125,4 +136,5 @@ const notificationSlice = createSlice({
   },
 });
 
+export const { notificationReceived, unreadSynced } = notificationSlice.actions;
 export default notificationSlice.reducer;
