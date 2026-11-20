@@ -6,6 +6,7 @@ import { ArrowRight, Play } from 'lucide-react';
 import { Button } from '../../../../components';
 import lovismLogo from '../../../../assets/lovism.png';
 import { EASE } from './motion';
+import { HeroDepth } from './HeroDepth';
 import '../styles/motion.css';
 
 /** Subtle LOVISM depth: desktop pointer parallax, max ~8px / 3deg. Never spins. */
@@ -46,6 +47,7 @@ export function LovismVisual() {
         aria-hidden
         className="absolute -inset-[10%] rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.95)_0%,rgba(239,246,255,0.85)_55%,rgba(239,246,255,0)_75%)]"
       />
+      <HeroDepth />
       <div ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} className="hp-float relative">
         <div className="hp-tilt">
           <img
