@@ -40,7 +40,7 @@ export function EventsStory({ items, loading, error, onRetry }: { items: EventRe
               return (
                 <StaggerItem key={event._id}>
                   <MotionCard className="rounded-lg border border-line bg-white shadow-sm">
-                    <Link to="/activities" className="group flex items-center gap-3 p-3">
+                    <Link to={`/events/${event._id}`} className="group flex items-center gap-3 p-3">
                       <span className="w-14 shrink-0 rounded-lg bg-primary-soft px-1 py-2 text-center">
                         <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary/80">{format(date, 'MMM')}</span>
                         <span className="mt-0.5 block text-xl leading-none font-bold text-primary">{format(date, 'dd')}</span>
