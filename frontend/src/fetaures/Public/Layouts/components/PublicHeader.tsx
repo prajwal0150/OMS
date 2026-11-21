@@ -9,6 +9,7 @@ import {
   ORGANIZATION_SHORT_NAME,
 } from '../../../../constants';
 import { OrganizationLogo } from './OrganizationLogo';
+import { InstallAppButton } from '../../../../components/pwa';
 
 const LINKS = [
   { label: 'Home', to: '/' },
@@ -16,6 +17,7 @@ const LINKS = [
   { label: 'District', to: '/district' },
   { label: 'Structure', to: '/structure' },
   { label: 'Activities', to: '/activities' },
+  { label: 'Videos', to: '/videos' },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -167,6 +169,7 @@ export function PublicHeader() {
             <UserRound className="h-3.5 w-3.5" aria-hidden />
             {isAuthenticated ? 'Dashboard' : 'Login'}
           </Link>
+          <InstallAppButton className="mt-2 w-full" />
         </div>
         </motion.nav>
       )}

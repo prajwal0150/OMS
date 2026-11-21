@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Play, X } from 'lucide-react';
+import { ArrowRight, Play, X } from 'lucide-react';
 import { EmptyState } from '../../../../components';
 import { resolveAssetUrl } from '../../../../services/api/httpClient';
 import { VideoEmbed } from '../../Layouts/components/publicSections';
@@ -13,6 +14,15 @@ interface VideoItem { url: string; caption?: string; thumbnail?: string; source:
 export function WatchStories({ items }: { items: ContentRecord[] }) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState<VideoItem | null>(null);
+  // Escape closes the player, like every other dialog on the site.
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActive(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
   const videos: VideoItem[] = [];
   for (const item of items) {
     for (const v of item.videos ?? []) {
@@ -25,7 +35,14 @@ export function WatchStories({ items }: { items: ContentRecord[] }) {
   const thumbOf = (v: VideoItem) => v.thumbnail ? resolveAssetUrl(v.thumbnail) : undefined;
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pt-10 sm:pt-14">
-      <StoryHeading eyebrow="Watch" title="Watch our stories" description="Video moments shared by the district and communities." align="left" />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <StoryHeading eyebrow="Watch" title="Watch our stories" description="Video moments shared by the district and communities." align="left" />
+        <Reveal delay={0.1}>
+          <Link to="/videos" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+            All videos <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        </Reveal>
+      </div>
       <Stagger className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" stagger={0.1}>
         {videos.map((v, idx) => (
           <StaggerItem key={`${v.url}-${idx}`}>
