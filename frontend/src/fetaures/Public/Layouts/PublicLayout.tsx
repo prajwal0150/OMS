@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import PublicHeader from './components/PublicHeader';
 import PublicFooter from './components/PublicFooter';
 import { PageTransition } from './components/PageTransition';
+import { InstallBanner } from '../../../components/pwa';
 
 /** Shell for every public page: header, content, footer. */
 export function PublicLayout() {
@@ -14,6 +15,7 @@ export function PublicLayout() {
         </PageTransition>
       </main>
       <PublicFooter />
+      <InstallBanner />
     </div>
   );
 }

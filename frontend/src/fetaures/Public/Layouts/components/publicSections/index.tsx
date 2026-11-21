@@ -130,7 +130,7 @@ export function PublicToolbar({ search, onSearchChange, searchPlaceholder, child
         type="search"
         value={search}
         onChange={(event) => onSearchChange(event.target.value)}
-        placeholder={searchPlaceholder ?? 'Searchâ¬¦'}
+        placeholder={searchPlaceholder ?? 'Search…'}
         aria-label={searchPlaceholder ?? 'Search'}
         className="h-9 min-w-48 flex-1 rounded-lg border border-line bg-white px-3 text-sm shadow-xs focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
       />
