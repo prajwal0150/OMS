@@ -39,6 +39,21 @@ export const fetchAnnouncementsPublic = (params?: Record<string, unknown>) =>
 export const fetchContentPublic = (params?: Record<string, unknown>) =>
   getList<ContentRecord>('/content/public', params);
 
+/** One video of a published public story (`GET /content/public/videos`). */
+export interface PublicVideo {
+  _id: string;
+  videoUrl: string;
+  videoType?: string;
+  thumbnail?: string;
+  caption?: string;
+  title: string;
+  slug: string;
+  publishedAt?: string;
+}
+
+export const fetchVideosPublic = (params?: Record<string, unknown>) =>
+  getList<PublicVideo>('/content/public/videos', params);
+
 export const fetchContentBySlug = async (slug: string): Promise<ContentRecord> =>
   unwrap(await apiClient.get<{ data: ContentRecord }>(`/content/public/${slug}`));
 
