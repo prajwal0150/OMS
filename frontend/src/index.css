@@ -141,3 +141,48 @@
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ------------------------------------------------------------------ *
+ * Print: reports and any admin page print as plain documents.
+ * Layout chrome carries `print:hidden`; these rules set the paper.
+ * ------------------------------------------------------------------ */
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font-size: 9px;
+    color: #64748b;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Keep status colours and table shading on paper. */
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .app-table {
+    font-size: 10px;
+  }
+
+  .app-table thead {
+    display: table-header-group; /* repeat column headers on every page */
+  }
+
+  .app-table tr {
+    break-inside: avoid;
+  }
+
+  section,
+  .print-keep {
+    break-inside: avoid-page;
+  }
+}

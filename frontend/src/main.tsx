@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast'
 import store from './store/store'
 import { AuthProvider } from './fetaures/Auth/redux/AuthProvider'
 import AppRoutes from './routes/AppRoutes'
+import { NetworkStatusBanner, PwaUpdatePrompt } from './components/pwa'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
@@ -14,6 +15,8 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <AppRoutes />
+          <NetworkStatusBanner />
+          <PwaUpdatePrompt />
           <Toaster
             position="top-right"
             gutter={8}
