@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiErrorDetail, ApiResponse, PaginationMeta } from '../../types';
+import { clearPrivateCaches } from '../pwa/privateCache';
 
 /**
  * Global Axios client (src/services/api/apiClient.ts).
@@ -8,6 +9,8 @@ import type { ApiErrorDetail, ApiResponse, PaginationMeta } from '../../types';
  */
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+/** Base URL of the API, for the few callers that cannot go through Axios (streams). */
+export const API_BASE_URL: string = BASE_URL;
 
 const ACCESS_TOKEN_KEY = 'hps.accessToken';
 const REFRESH_TOKEN_KEY = 'hps.refreshToken';
@@ -19,9 +22,11 @@ export const tokenStorage = {
     localStorage.setItem(ACCESS_TOKEN_KEY, access);
     if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
   },
+  /** Ends the session on this device: tokens and any user-dependent cache. */
   clear(): void {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
+    clearPrivateCaches();
   },
 };
 

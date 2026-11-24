@@ -23,6 +23,10 @@ import NotificationsPage from '../fetaures/Notifications/pages/NotificationsPage
 import { superAdminRoutes } from '../fetaures/Admin/SuperAdmin/routes';
 import { districtAdminRoutes } from '../fetaures/Admin/DistrictAdmin/routes';
 import { unitAdminRoutes } from '../fetaures/Admin/UnitAdmin/routes';
+import { districtCommitteeRoutes } from '../fetaures/Admin/DistrictCommittee/routes';
+import { unitCommitteeRoutes } from '../fetaures/Admin/UnitCommittee/routes';
+import { communityCoordinatorRoutes } from '../fetaures/Admin/CommunityCoordinator/routes';
+import { committeeMemberRoutes } from '../fetaures/Admin/CommitteeMember/routes';
 
 import { ROLE } from '../types';
 
@@ -39,10 +43,13 @@ const PublicAnnouncementsPage = lazy(
 const PublicActivitiesPage = lazy(
   () => import('../fetaures/Public/Activities/pages/ActivitiesPage'),
 );
+const EventDetailsPage = lazy(() => import('../fetaures/Public/Events/pages/EventDetailsPage'));
 const ContentDetailsPage = lazy(() => import('../fetaures/Public/Content/pages/ContentDetailsPage'));
+const VideosPage = lazy(() => import('../fetaures/Public/Videos/pages/VideosPage'));
 const GalleryPage = lazy(() => import('../fetaures/Public/Gallery/pages/GalleryPage'));
 const ContactPage = lazy(() => import('../fetaures/Public/ContactUs/pages/ContactPage'));
 const NotFoundPage = lazy(() => import('../fetaures/Public/NotFound/pages/NotFoundPage'));
+const OfflinePage = lazy(() => import('../fetaures/Public/Offline/pages/OfflinePage'));
 
 const MemberDashboardPage = lazy(() => import('../fetaures/Members/Dashboard/pages/DashboardPage'));
 const MemberProfilePage = lazy(() => import('../fetaures/Members/Profile/pages/ProfilePage'));
@@ -90,9 +97,11 @@ const publicRoutes = (
     {/* Article detail pages keep their own path: the member portal, the
         homepage panels and backend notification links all deep-link here. */}
     <Route path="content/:slug" element={<ContentDetailsPage />} />
+    <Route path="events/:id" element={<EventDetailsPage />} />
     {/* Gallery is no longer in the header, but the route stays so existing
         bookmarks keep working. */}
     <Route path="gallery" element={<GalleryPage />} />
+    <Route path="videos" element={<VideosPage />} />
     <Route path="contact" element={<ContactPage />} />
     <Route path="*" element={<NotFoundPage />} />
   </Route>
@@ -136,12 +145,30 @@ const authRoutes = (
   </>
 );
 
-/** The admin panel the signed-in role belongs to, or null for non-admins. */
+/**
+ * The `/admin` workspace the signed-in role belongs to, or null for plain
+ * members. Every staff role must have one: sign-in sends all non-members to
+ * `/admin`, so a role missing here would land on the public 404 page.
+ */
 function adminRoutesForRole(role: string | null) {
-  if (role === ROLE.SUPER_ADMIN) return superAdminRoutes;
-  if (role === ROLE.DISTRICT_ADMIN) return districtAdminRoutes;
-  if (role === ROLE.UNIT_ADMIN) return unitAdminRoutes;
-  return null;
+  switch (role) {
+    case ROLE.SUPER_ADMIN:
+      return superAdminRoutes;
+    case ROLE.DISTRICT_ADMIN:
+      return districtAdminRoutes;
+    case ROLE.UNIT_ADMIN:
+      return unitAdminRoutes;
+    case ROLE.DISTRICT_COMMITTEE_MEMBER:
+      return districtCommitteeRoutes;
+    case ROLE.UNIT_COMMITTEE_MEMBER:
+      return unitCommitteeRoutes;
+    case ROLE.COMMUNITY_COORDINATOR:
+      return communityCoordinatorRoutes;
+    case ROLE.COMMITTEE_MEMBER:
+      return committeeMemberRoutes;
+    default:
+      return null;
+  }
 }
 
 /* --------------------------- Member portal ------------------------ */
@@ -195,6 +222,17 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        {/* Push notifications open /notifications: send each role to its inbox. */}
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute memberAllowed>
+              <Navigate to={role === ROLE.MEMBER ? '/portal/notifications' : '/admin/notifications'} replace />
+            </ProtectedRoute>
+          }
+        />
+        {/* Standalone (no site chrome) so it renders even if layout data fails. */}
+        <Route path="/offline" element={<OfflinePage />} />
         <Route path="/index.html" element={<Navigate to="/" replace />} />
       </Routes>
       {showPasswordPrompt ? (
