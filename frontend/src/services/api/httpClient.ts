@@ -17,8 +17,33 @@ export const downloadReport = async (
     responseType: 'blob',
   });
 
-  const blob = response.data as Blob;
-  const filename = readFilename(response.headers['content-disposition']);
+  saveBlob(response.data as Blob, readFilename(response.headers['content-disposition'], 'report'));
+};
+
+/**
+ * Downloads a protected file (GET) through the authenticated API client, so
+ * the access token - and a transparent refresh - go with the request.
+ */
+export const downloadFile = async (path: string, fallbackName: string): Promise<void> => {
+  try {
+    const response = await apiClient.get(path, { responseType: 'blob' });
+    saveBlob(response.data as Blob, readFilename(response.headers['content-disposition'], fallbackName));
+  } catch (error) {
+    // With responseType 'blob' the JSON error envelope arrives as a Blob;
+    // decode it so callers can show the server's message.
+    const data = (error as { response?: { data?: unknown } }).response?.data;
+    if (data instanceof Blob && data.type.includes('json')) {
+      try {
+        (error as { response: { data: unknown } }).response.data = JSON.parse(await data.text());
+      } catch {
+        // leave the original error untouched
+      }
+    }
+    throw error;
+  }
+};
+
+const saveBlob = (blob: Blob, filename: string): void => {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -29,10 +54,19 @@ export const downloadReport = async (
   window.URL.revokeObjectURL(url);
 };
 
-const readFilename = (header: unknown): string => {
-  if (typeof header !== 'string') return 'report';
-  const match = /filename="?([^";]+)"?/.exec(header);
-  return match?.[1] ?? 'report';
+/** Reads the filename from Content-Disposition, preferring the UTF-8 form. */
+const readFilename = (header: unknown, fallback: string): string => {
+  if (typeof header !== 'string') return fallback;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      // fall through to the plain form
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain?.[1] ?? fallback;
 };
 
 /** Resolves a stored upload path to an absolute, publicly reachable URL. */

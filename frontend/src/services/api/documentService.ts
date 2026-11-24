@@ -1,4 +1,5 @@
 import apiClient, { getList, unwrap } from './apiClient';
+import { downloadFile } from './httpClient';
 import type { DocumentCategory, DocumentFile, PaginatedResult, Visibility } from '../../types';
 
 export interface UploadDocumentInput {
@@ -59,7 +60,21 @@ export const deleteDocument = async (id: string): Promise<void> => {
   await apiClient.delete(`/documents/${id}`);
 };
 
-/** Records the download server-side, then the browser opens the file URL. */
+/**
+ * Downloads a document through the authorized endpoint. The API checks
+ * visibility and scope and counts the download; stored file URLs are not
+ * reachable directly.
+ */
+export interface DownloadableDocument {
+  _id: string;
+  title?: string;
+  file?: { name?: string };
+}
+
+export const downloadDocument = async (document: DownloadableDocument): Promise<void> =>
+  downloadFile(`/documents/${document._id}/file`, document.file?.name ?? document.title ?? 'document');
+
+/** @deprecated The file endpoint counts downloads itself; kept for older callers. */
 export const registerDownload = async (id: string): Promise<void> => {
   await apiClient.post(`/documents/${id}/download`);
 };
@@ -68,7 +83,7 @@ export const fetchDocumentStats = async (): Promise<Array<{ _id: string; count: 
   unwrap(await apiClient.get<{ data: Array<{ _id: string; count: number }> }>('/documents/stats'));
 
 export const formatBytes = (bytes?: number): string => {
-  if (!bytes) return '-';
+  if (!bytes) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
