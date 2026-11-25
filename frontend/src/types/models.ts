@@ -62,6 +62,8 @@ export interface Timestamps {
 }
 
 export interface AuthUser extends Timestamps {
+  /** The account id. The session payload carries `id`; `_id` is not sent. */
+  id: string;
   email: string;
   phone?: string | null;
   firstName?: string | null;
@@ -185,6 +187,12 @@ export interface EventRecord extends Timestamps {
   startTime?: string;
   endTime?: string;
   capacity?: number;
+  /** Members register in the portal; `capacity` limits seats. */
+  registrationRequired?: boolean;
+  registrationDeadline?: string;
+  registeredCount?: number;
+  /** Member portal only: whether the signed-in member is registered. */
+  myRegistration?: boolean;
   status: EventStatus;
   coverImage?: string;
   documents?: MaybeRef[];
@@ -451,6 +459,8 @@ export interface DashboardData {
     }>;
     eventParticipation: Array<{ _id?: string; title: string; total: number; present: number }>;
     contentActivity: Array<{ month: string; count: number }>;
+    /** Daily check-ins (present or late), last 26 weeks, UTC days. */
+    activityCalendar?: Array<{ date: string; count: number }>;
   };
   upcomingEvents: EventRecord[];
   todayAttendance: AttendanceSummary;
