@@ -19,6 +19,6 @@
     "lint": "npm --prefix frontend run lint"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   }
 }
