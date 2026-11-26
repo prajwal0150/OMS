@@ -15,7 +15,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 # The /api/* rule below exists to make a missing VITE_API_BASE_URL fail loudly.
 # Without it, a client built without that variable falls back to the relative
@@ -52,6 +52,25 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
+
+# The service worker and manifest decide which build the installed app runs.
+# If a CDN or browser cached them, a new deploy would never be detected and
+# installed users would stay on the old version indefinitely.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/push-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+    Content-Type = "application/manifest+json"
 
 [[headers]]
   for = "/*"
