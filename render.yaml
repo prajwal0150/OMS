@@ -65,6 +65,10 @@ services:
       # ---- runtime ----
       - key: NODE_ENV
         value: production
+      # Mongoose 9 requires Node 20.19 or newer; pin a current LTS rather than
+      # relying on Render's default.
+      - key: NODE_VERSION
+        value: "22"
       # Render injects PORT; leaving it unset makes the service bind 5000.
       - key: API_PREFIX
         value: /api
@@ -118,6 +122,31 @@ services:
         value: 100
       - key: MAX_DOCUMENT_SIZE_MB
         value: 25
+
+      # ---- Web Push (optional) ----
+      # Leave all three empty to run without push notifications. To enable,
+      # run `npx web-push generate-vapid-keys` once and paste the pair; keep
+      # the same keys afterwards, or every device has to subscribe again.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:admin@heavenlypath.org
+
+      # ---- Email (optional) ----
+      # Password reset links are emailed through this SMTP server. Leave
+      # SMTP_HOST empty to run without email.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        value: HEAVENLY PATH SUNSARI <no-reply@heavenlypath.org>
 
       # ---- first Super Admin (created once, by `npm run seed`) ----
       - key: SUPER_ADMIN_EMAIL
