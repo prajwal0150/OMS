@@ -13,7 +13,7 @@ administrator accounts; administrators provision member accounts.
 
 | Layer | Technology |
 | --- | --- |
-| API | Node.js, Express 4, TypeScript (strict), Mongoose 8 / MongoDB |
+| API | Node.js, Express 4, TypeScript (strict), Mongoose 9 / MongoDB |
 | Web | React 19, TypeScript, Redux Toolkit, React Router 7, Tailwind CSS 4, Recharts |
 | Auth | JWT access tokens + rotating refresh tokens (httpOnly cookie + body), bcrypt, per-account lockout |
 | Validation | Zod schemas on every body/query/param + Mongoose schema validation |
@@ -58,7 +58,7 @@ OMS/
 
 ## Getting started
 
-Prerequisites: Node.js ≥ 20, npm ≥ 10 and MongoDB (local service, Docker or Atlas).
+Prerequisites: Node.js ≥ 20.19 (Mongoose 9), npm ≥ 10 and MongoDB (local service, Docker or Atlas).
 
 ```bash
 # 1. install both applications
@@ -209,7 +209,10 @@ See `backend/.env.example` for the complete list: `PORT`, `API_PREFIX`,
 `MONGODB_URI`, `MONGODB_TEST_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`,
 `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`,
 `CLIENT_URL`, `SUPER_ADMIN_*`, `SEED_DEMO_DATA`, `STORAGE_PROVIDER`,
-`UPLOAD_DIR`, `MAX_*_SIZE_MB`. The web client accepts an optional
+`UPLOAD_DIR`, `MAX_*_SIZE_MB`, and the optional Web Push keys `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see `PWA_IMPLEMENTATION.md`).
+Optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`
+and `MAIL_FROM` enable password-reset emails. The web client accepts an optional
 `VITE_API_BASE_URL` (defaults to the relative `/api`, which Vite proxies in
 development).
 
