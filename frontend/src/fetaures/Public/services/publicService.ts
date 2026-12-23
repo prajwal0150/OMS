@@ -14,6 +14,9 @@ export interface GalleryImage {
   url: string;
   caption?: string;
   alt?: string;
+  /** The published post the photograph belongs to. */
+  title?: string;
+  slug?: string;
 }
 
 /* All public endpoints are unauthenticated and only expose published records. */

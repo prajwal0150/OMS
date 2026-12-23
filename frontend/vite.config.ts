@@ -55,10 +55,6 @@ export default defineConfig({
         // App shell: every built JS/CSS/HTML/font/icon file is precached and
         // replaced atomically when a new build is activated.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        // The Three.js hero scene only runs on desktops (see HeroDepth.tsx).
-        // Precaching it would make every phone download ~1 MB it never uses,
-        // so it is cached on first use instead (runtime rule below).
-        globIgnores: ['**/HeroScene3D-*.js'],
         // The hero artwork is large; allow it in the precache.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         cleanupOutdatedCaches: true,
@@ -69,16 +65,6 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/health/],
         runtimeCaching: [
-          {
-            // Hashed, immutable build chunk: cache it the first time it loads.
-            urlPattern: ({ url }) => /\/assets\/HeroScene3D-[\w-]+\.js$/.test(url.pathname),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'hps-optional-chunks-v1',
-              expiration: { maxEntries: 4 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
           {
             // Public website data: fresh when online, last copy when offline.
             urlPattern: ({ url, request }) =>

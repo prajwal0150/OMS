@@ -148,8 +148,7 @@ announcements.
   (paginated, published public content only); linked from the header and the
   homepage video section, whose player now closes on Escape.
 - Three.js / React Three Fiber hero depth (`HeroDepth`, `HeroScene3D`):
-  desktop + WebGL + motion allowed only, lazy chunk not precached, paused
-  off screen, error-bounded; the CSS glow remains the fallback.
+  added in round 4, **removed in round 5** (see below).
 
 ### Dependencies
 `npm audit fix` (non-breaking) applied to both apps; remaining advisories need
@@ -158,6 +157,42 @@ major upgrades – see `PROJECT_AUDIT.md`.
 ### Tests added
 `documentDownload`, `memberPortalLists`, `notificationTargeting` (includes
 the live stream), `publicVideos`.
+
+## Round 5: public website redesign (taste-skill 2.5.1)
+
+The whole public site was rebuilt on the taste-skill kit, at the owner's
+request: the kit's rules apply, the Three.js hero is removed, and only real
+CMS photographs are shown (no stock stand-ins).
+
+- **Kit:** plain CSS/JS files in `frontend/public/ts/` (`system.css`, motion,
+  layout, the word-highlight moment, the still diagram) plus `page.css` for
+  the site's own page CSS. `Layouts/kit/useTasteKit.ts` loads them only while
+  `PublicLayout` is mounted, so the admin console and member portal keep
+  Tailwind untouched. Vendored kit files are excluded from oxlint and never
+  edited.
+- **Look (dealt):** kind *service*; split hero with the LOVISM logo; brand
+  palette from the brief (#F8FAFC / #0F172A / #2563EB); Red Hat Display and
+  Red Hat Text; centred nav; dark footer with a type close; one main action,
+  "Send a message" → `/contact`.
+- **Homepage:** hero, a mission statement (word-highlight moment, drawn
+  from the organization's own description), units beside a still tree
+  diagram, and the latest posts, events and notices. One section per screen.
+- **Subpages:** About, District, Structure, Activities, Notices, Videos,
+  Gallery, Contact, post details, event details and the 404 page share
+  `FlowPage` and the `publicSections` helpers (`.flow`, ruled rows, post
+  cards, plain loading/empty/error states). Scroll reveals, page transitions
+  and the old story components were removed.
+- **Content rules:** no invented contacts, figures, pillars or reply
+  promises. Contact details, socials and addresses appear only when the
+  organization or district record holds them.
+- **Bugs fixed on the way:** `usePublicDetail` re-fetched in a loop (an
+  inline loader changed every render) until the API rate limit answered 429;
+  `usePublicList` ignored page changes, so pagination did nothing.
+- **Removed:** `three`, `@react-three/fiber`, `@types/three`; the
+  `HeroScene3D` precache exclusion and runtime cache rule in `vite.config.ts`.
+- **Still to supply:** photographs for posts and events (cover and gallery
+  images, published through the CMS), and the production domain for the
+  canonical link and share tags (`frontend/index.html`).
 
 ## Round 1
 

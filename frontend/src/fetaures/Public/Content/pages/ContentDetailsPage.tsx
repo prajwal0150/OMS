@@ -1,131 +1,111 @@
 import { Link, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import { ArrowLeft, Calendar, Eye, MapPin, Users } from 'lucide-react';
-import { Badge, ErrorState, ImageGallery, LoadingState } from '../../../../components/ui';
 import { humanize, refName } from '../../../../types';
 import { resolveAssetUrl } from '../../../../services/api/httpClient';
-import { Reveal, Stagger, StaggerItem } from '../../Layouts/components/PublicMotion';
-import { VideoEmbed } from '../../Layouts/components/publicSections';
+import { FlowPage, PublicState, VideoEmbed } from '../../Layouts/components/publicSections';
 import { usePublicDetail, usePublicList } from '../../hooks/usePublicData';
 import { fetchContentBySlug, fetchContentPublic } from '../../services/publicService';
 
+/** One published post: its kind and date, the title, the body, its photographs and videos. */
 export function ContentDetailsPage() {
   const { slug = '' } = useParams<{ slug: string }>();
-  const { data: content, loading, error, reload } = usePublicDetail(() => fetchContentBySlug(slug));
+  const { data: content, loading, error, reload } = usePublicDetail(() => fetchContentBySlug(slug), [slug]);
   const related = usePublicList(fetchContentPublic, { limit: 4 });
 
-  if (loading) return <LoadingState label="Loading article..." />;
-  if (error || !content) {
+  if (loading || error || !content) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-6">
-        <ErrorState title="Article not found" message={error ?? undefined} onRetry={reload} />
-        <Link to="/activities" className="mt-3 inline-block text-sm text-primary hover:underline">
-          Back to activities
-        </Link>
-      </div>
+      <FlowPage narrow>
+        <p className="flow__back">
+          <Link className="link" to="/activities">
+            All news and activities
+          </Link>
+        </p>
+        <PublicState
+          loading={loading}
+          error={error ?? (content ? null : 'This post is not published, or the link is wrong.')}
+          isEmpty={false}
+          onRetry={reload}
+        >
+          {null}
+        </PublicState>
+      </FlowPage>
     );
   }
 
   const publisher = refName(content.publishedBy) ?? refName(content.author);
-  const scope = [refName(content.unit), refName(content.community)].filter(Boolean).join(' - ');
+  const where = [refName(content.unit), refName(content.community)].filter(Boolean).join(', ') || refName(content.district);
+  const others = related.items.filter((item) => item._id !== content._id).slice(0, 3);
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-6">
-      <Link to="/activities" className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary">
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        Back to activities
-      </Link>
-
-      <Reveal>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Badge tone="primary">{humanize(content.contentType)}</Badge>
-        {content.publishedAt && (
-          <span className="flex items-center gap-1 text-xs text-muted">
-            <Calendar className="h-3 w-3" aria-hidden />
-            {format(new Date(content.publishedAt), 'MMMM d, yyyy')}
-          </span>
-        )}
-        {content.views !== undefined && (
-          <span className="flex items-center gap-1 text-xs text-muted">
-            <Eye className="h-3 w-3" aria-hidden />
-            {content.views} views
-          </span>
-        )}
-      </div>
-
-      <h1 className="mt-2 text-2xl font-semibold text-secondary">{content.title}</h1>
-      </Reveal>
-
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-        {publisher && (
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" aria-hidden />
-            Published by {publisher}
-          </span>
-        )}
-        {(scope || refName(content.district)) && (
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3" aria-hidden />
-            {scope || refName(content.district)}
-          </span>
-        )}
+    <FlowPage narrow>
+      <p className="flow__back">
+        <Link className="link" to="/activities">
+          All news and activities
+        </Link>
       </p>
 
+      <header className="flow__head">
+        <p className="t-label">
+          {humanize(content.contentType)}
+          {content.publishedAt ? ` · ${format(new Date(content.publishedAt), 'd MMMM yyyy')}` : ''}
+        </p>
+        <h1>{content.title}</h1>
+        {(publisher || where) && (
+          <p className="t-small muted">
+            {[publisher && `Published by ${publisher}`, where].filter(Boolean).join(' · ')}
+          </p>
+        )}
+      </header>
+
       {content.coverImage && (
-        <Reveal y={24}>
-        <img
-          src={resolveAssetUrl(content.coverImage)}
-          alt=""
-          className="mt-4 w-full rounded-lg border border-line object-cover"
-        />
-        </Reveal>
+        <img className="flow__cover" src={resolveAssetUrl(content.coverImage)} alt={content.title} />
       )}
 
-      {/* The server sanitizes this HTML before persisting it. */}
-      <div className="rich-text mt-4" dangerouslySetInnerHTML={{ __html: content.content }} />
+      {/* The server sanitizes this HTML before saving it. */}
+      <div className="flow__body" dangerouslySetInnerHTML={{ __html: content.content }} />
 
       {content.gallery && content.gallery.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-base font-semibold text-secondary">Gallery</h2>
-          <ImageGallery images={content.gallery} />
-        </section>
-      )}
-
-      {content.videos && content.videos.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-base font-semibold text-secondary">Videos</h2>
-          <div className="space-y-3">
-            {content.videos.map((video) => (
-              <VideoEmbed key={video.videoUrl} url={video.videoUrl} caption={video.caption} />
+        <section className="flow__block" aria-labelledby="post-photos">
+          <h2 id="post-photos">Photographs from {content.title}</h2>
+          <div className="wall">
+            {content.gallery.map((image, index) => (
+              <a key={`${image.url}-${index}`} href={resolveAssetUrl(image.url)} target="_blank" rel="noreferrer">
+                <img
+                  src={resolveAssetUrl(image.url)}
+                  alt={image.alt ?? image.caption ?? `Photograph ${index + 1} from ${content.title}`}
+                  loading="lazy"
+                />
+              </a>
             ))}
           </div>
         </section>
       )}
 
-      {related.items.length > 0 && (
-        <Reveal>
-        <section className="mt-6">
-          <h2 className="mb-2 text-base font-semibold text-secondary">Related content</h2>
-          <Stagger className="grid gap-3 sm:grid-cols-3" stagger={0.08}>
-            {related.items
-              .filter((item) => item._id !== content._id)
-              .slice(0, 3)
-              .map((item) => (
-                <StaggerItem key={item._id}>
-                <Link
-                  to={`/content/${item.slug}`}
-                  className="block h-full rounded-lg border border-line bg-white p-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-                >
-                  <Badge tone="neutral">{humanize(item.contentType)}</Badge>
-                  <p className="mt-1.5 line-clamp-2 text-sm font-medium text-secondary">{item.title}</p>
-                </Link>
-                </StaggerItem>
-              ))}
-          </Stagger>
+      {content.videos && content.videos.length > 0 && (
+        <section className="flow__block stack-6" aria-labelledby="post-videos">
+          <h2 id="post-videos">Videos from {content.title}</h2>
+          {content.videos.map((video) => (
+            <VideoEmbed key={video.videoUrl} url={video.videoUrl} caption={video.caption ?? content.title} />
+          ))}
         </section>
-        </Reveal>
       )}
-    </article>
+
+      {others.length > 0 && (
+        <section className="flow__block" aria-labelledby="post-more">
+          <h2 id="post-more">More news and activities</h2>
+          <ul className="rows">
+            {others.map((item) => (
+              <li key={item._id}>
+                <Link className="rows__name" to={`/content/${item.slug}`}>
+                  {item.title}
+                </Link>
+                <span className="rows__value rows__meta">{humanize(item.contentType)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </FlowPage>
   );
 }
 

@@ -1,125 +1,94 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import { CalendarDays, FileText } from 'lucide-react';
-import { Badge } from '../../../../components/ui';
 import { CONTENT_TYPE, humanize, refName } from '../../../../types';
 import { resolveAssetUrl } from '../../../../services/api/httpClient';
 import {
+  FlowPage,
+  PublicFilterSelect,
   PublicPageHeader,
   PublicPagination,
-  PublicSectionHeading,
   PublicState,
   PublicToolbar,
 } from '../../Layouts/components/publicSections';
 import { usePublicList } from '../../hooks/usePublicData';
 import { fetchContentPublic } from '../../services/publicService';
-import { Stagger, StaggerItem } from '../../Layouts/components/PublicMotion';
+
+/** The kinds of post a visitor can narrow the list to. */
+const TYPE_OPTIONS = [
+  CONTENT_TYPE.NEWS,
+  CONTENT_TYPE.ACTIVITY,
+  CONTENT_TYPE.EVENT_STORY,
+  CONTENT_TYPE.COMMUNITY_STORY,
+  CONTENT_TYPE.MEETING_REPORT,
+  CONTENT_TYPE.TRAINING,
+  CONTENT_TYPE.AWARENESS,
+  CONTENT_TYPE.ACHIEVEMENT,
+].map((value) => ({ value, label: humanize(value) }));
 
 /**
- * Public "Activities" page.
- *
- * This page lists only the activity posts that administrators publish from the
- * admin content feed (content type `ACTIVITY`). Events and other content types
- * are intentionally excluded here; the feed is locked to activities so a
- * published activity appears here as soon as it is live for the public.
- *
- * The global header search (`/activities?search=...`) filters this single feed.
+ * News and activities: every post the district publishes, newest first, as
+ * linked cards (the cover photograph when a post has one). The homepage's
+ * "See all activities" and older `/activities?search=` links land here.
  */
 export function ActivitiesPage() {
-  // Deep link support: the global header search lands on /activities?search=...
   const [params] = useSearchParams();
   const urlSearch = params.get('search') ?? '';
+  const [page, setPage] = useState(1);
+  const posts = usePublicList(fetchContentPublic, { page, limit: 9 });
 
-  const [activitiesPage, setActivitiesPage] = useState(1);
-
-  const activities = usePublicList(fetchContentPublic, {
-    page: activitiesPage,
-    limit: 6,
-    initialFilters: { contentType: CONTENT_TYPE.ACTIVITY },
-  });
-
-  // Push the URL query into the feed on arrival and on back-navigation.
   useEffect(() => {
-    activities.setSearch(urlSearch);
+    posts.setSearch(urlSearch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlSearch]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
+    <FlowPage>
       <PublicPageHeader
-        eyebrow="What we do"
-        title="Activities"
-        description="Activities published by the district across our units and communities."
+        title="News and activities"
+        description="Posts from the district office, the units and the communities: activities, meeting reports, trainings and stories."
       />
 
-      <PublicToolbar
-        search={activities.search}
-        onSearchChange={activities.setSearch}
-        searchPlaceholder="Search activities..."
-      />
-
-      {/* --- Activities (published by admins, content type ACTIVITY) --------- */}
-      <section>
-        <PublicSectionHeading
-          icon={<CalendarDays className="h-4 w-4" aria-hidden />}
-          title="Activities"
-          total={activities.pagination?.pagination?.total}
+      <PublicToolbar search={posts.search} onSearchChange={posts.setSearch} searchPlaceholder="Search posts">
+        <PublicFilterSelect
+          label="Kind of post"
+          allLabel="All kinds"
+          value={posts.filters.contentType ?? ''}
+          options={TYPE_OPTIONS}
+          onChange={(value) => posts.setFilter('contentType', value)}
         />
+      </PublicToolbar>
 
-        <PublicState
-          loading={activities.loading}
-          error={activities.error}
-          isEmpty={activities.items.length === 0}
-          onRetry={activities.refresh}
-          emptyTitle="No activities published yet"
-          emptyDescription="Activities published by the administrators will appear here."
-        >
-          <Stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
-            {activities.items.map((item) => (
-              <StaggerItem key={item._id}>
-                <Link
-                  to={`/content/${item.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-colors hover:border-primary/40"
-                >
-                  {item.coverImage ? (
-                    <img
-                      src={resolveAssetUrl(item.coverImage)}
-                      alt=""
-                      loading="lazy"
-                      className="h-36 w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-36 items-center justify-center bg-slate-50 text-slate-300">
-                      <FileText className="h-8 w-8" aria-hidden />
-                    </div>
-                  )}
-                  <div className="flex flex-1 flex-col p-3">
-                    <Badge tone="primary">{humanize(item.contentType)}</Badge>
-                    <h3 className="mt-1.5 line-clamp-2 text-sm font-semibold text-secondary group-hover:text-primary">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-3 flex-1 text-xs text-muted">{item.summary}</p>
-                    <p className="mt-2 text-xs text-muted">
-                      {refName(item.unit) ?? refName(item.district) ?? 'Sunsari'}
-                      {item.publishedAt
-                        ? ` - ${format(new Date(item.publishedAt), 'MMM d, yyyy')}`
-                        : ''}
-                    </p>
-                  </div>
-                </Link>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </PublicState>
+      <PublicState
+        loading={posts.loading}
+        error={posts.error}
+        isEmpty={posts.items.length === 0}
+        onRetry={posts.refresh}
+        emptyTitle="No posts match"
+        emptyDescription="Clear the search or choose another kind of post."
+      >
+        <div className="grid" style={{ rowGap: 'var(--s-8)' }}>
+          {posts.items.map((item) => (
+            <Link key={item._id} className="post-card span-4" to={`/content/${item.slug}`}>
+              {item.coverImage && (
+                <span className="post-card__media">
+                  <img src={resolveAssetUrl(item.coverImage)} alt="" loading="lazy" />
+                </span>
+              )}
+              <span className="t-label">{humanize(item.contentType)}</span>
+              <span className="post-card__title">{item.title}</span>
+              {item.summary && <span className="muted">{item.summary}</span>}
+              <span className="t-small muted">
+                {refName(item.unit) ?? refName(item.district) ?? 'Sunsari District'}
+                {item.publishedAt ? ` · ${format(new Date(item.publishedAt), 'd MMMM yyyy')}` : ''}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </PublicState>
 
-        <PublicPagination
-          meta={activities.pagination}
-          onPageChange={setActivitiesPage}
-          itemLabel="activities"
-        />
-      </section>
-    </div>
+      <PublicPagination meta={posts.pagination} onPageChange={setPage} itemLabel="posts" />
+    </FlowPage>
   );
 }
 

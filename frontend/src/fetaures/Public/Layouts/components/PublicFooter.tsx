@@ -1,127 +1,150 @@
-import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Facebook, Linkedin, Mail, MapPin, Phone, Twitter, Youtube } from 'lucide-react';
-import { usePublicDetail } from '../../hooks/usePublicData';
-import { fetchOrganizationPublic } from '../../services/publicService';
-import {
-  DEFAULT_DISTRICT_NAME,
-  DEFAULT_PROVINCE,
-  ORGANIZATION_SHORT_NAME,
-} from '../../../../constants';
-import { OrganizationLogo } from './OrganizationLogo';
+import { Link, useLocation } from "react-router-dom";
+import { usePublicDetail } from "../../hooks/usePublicData";
+import { fetchOrganizationPublic } from "../../services/publicService";
+import { InstallAppButton } from "../../../../components/pwa";
+import { OrganizationLogo } from "./OrganizationLogo";
+import { Arrow, MAIN_ACTION, ORG_NAME } from "../kit/parts";
 
-const SOCIALS = [
-  { key: 'facebook', Icon: Facebook, label: 'Facebook' },
-  { key: 'youtube', Icon: Youtube, label: 'YouTube' },
-  { key: 'twitter', Icon: Twitter, label: 'Twitter' },
-  { key: 'linkedin', Icon: Linkedin, label: 'LinkedIn' },
-] as const;
+const SOCIAL_LABELS = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  youtube: "YouTube",
+  twitter: "X",
+  linkedin: "LinkedIn",
+} as const;
 
-/** Dark public footer: brand, contact details, socials and the legal bar. */
+/**
+ * footer.closing (one screen): row 1 the dealt close (close-type), row 2 the
+ * dealt footer (footer-dark). Contact details appear only when the
+ * organization record holds them; nothing is filled in. The contact page is
+ * itself the close, so there the footer drops row 1.
+ */
 export function PublicFooter() {
   const { data: organization } = usePublicDetail(fetchOrganizationPublic);
-
-  const email = organization?.email ?? 'info@heavenlypath.org.np';
-  const phone = organization?.phone ?? '+977-25-xxxxxxx';
-  const socialLinks = organization?.socialLinks;
+  const onContactPage = useLocation().pathname === MAIN_ACTION.to;
+  const socials = Object.entries(organization?.socialLinks ?? {}).filter(
+    (entry): entry is [keyof typeof SOCIAL_LABELS, string] =>
+      Boolean(entry[1]) && entry[0] in SOCIAL_LABELS,
+  );
 
   return (
-    <motion.footer
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true, amount: 0.05 }}
-      transition={{ duration: 0.5 }}
-      className="mt-6 bg-secondary text-slate-300"
+    <footer
+      className={`footer footer--dark ground-inverse${onContactPage ? "" : " closing"}`}
+      id="contact"
+      aria-labelledby={onContactPage ? undefined : "close-h"}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-5 px-4 py-8">
-        <Link to="/" className="flex items-center gap-2.5">
-          <OrganizationLogo className="h-10 w-10" />
-          <span>
-            <span className="block text-sm leading-tight font-bold text-white">
-              {ORGANIZATION_SHORT_NAME}
-            </span>
-            <span className="block text-[10px] leading-tight font-semibold tracking-wide text-slate-400">
-              {DEFAULT_DISTRICT_NAME.toUpperCase()} DISTRICT
-            </span>
-          </span>
-        </Link>
-
-        <span className="flex items-start gap-2 text-xs leading-snug text-slate-300">
-          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-          <span>
-            {DEFAULT_DISTRICT_NAME}, {DEFAULT_PROVINCE}
-            <span className="block">Nepal</span>
-          </span>
-        </span>
-
-        <a
-          href={`mailto:${email}`}
-          className="flex items-center gap-2 text-xs text-slate-300 transition-colors hover:text-white"
-        >
-          <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-          {email}
-        </a>
-
-        <a
-          href={`tel:${phone.replace(/[^+\d]/g, '')}`}
-          className="flex items-center gap-2 text-xs text-slate-300 transition-colors hover:text-white"
-        >
-          <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-          {phone}
-        </a>
-
-        <div className="flex items-center gap-2">
-          {SOCIALS.map(({ key, Icon, label: socialLabel }) => {
-            const href = socialLinks?.[key];
-            const inner = (
-              <span
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 transition-colors group-hover:bg-white/20 group-hover:text-white"
-                aria-label={socialLabel}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden />
-              </span>
-            );
-            return href ? (
-              <a
-                key={key}
-                href={href}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="group"
-                aria-label={socialLabel}
-              >
-                {inner}
-              </a>
-            ) : (
-              <span key={key} className="group" role="presentation">
-                {inner}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-slate-400">
-          <p>
-            &copy; {new Date().getFullYear()} Heavenly Path Sunsari District. All rights reserved.
-          </p>
-          <p className="flex items-center gap-2">
-            <span>Privacy Policy</span>
-            <span aria-hidden className="text-slate-600">
-              |
-            </span>
-            <span>Terms of Service</span>
-            <span aria-hidden className="text-slate-600">
-              |
-            </span>
-            <Link to="/contact" className="transition-colors hover:text-white">
-              Contact
+      <div className="wrap">
+        {!onContactPage && (
+          <div className="closing__cta close--type">
+            <div className="section-head">
+              <h2 id="close-h">Write to the Sunsari district office</h2>
+              <p>
+                Messages from this website go to the district administrators.
+              </p>
+            </div>
+            <Link className="btn btn--primary btn--xl" to={MAIN_ACTION.to}>
+              {MAIN_ACTION.label}
+              <Arrow />
             </Link>
-          </p>
+          </div>
+        )}
+
+        <div className="closing__links">
+          <div className="grid">
+            <div className="span-4 stack-4">
+              <Link className="nav__logo footer__mark" to="/">
+                <OrganizationLogo className="h-10 w-10" />
+                {ORG_NAME}
+              </Link>
+              <p className="footer__lede">
+                Units in Itahari, Dharan, Barahachhetra and Saune, with parents,
+                women and youth communities across Sunsari District, Koshi
+                Province.
+              </p>
+            </div>
+            <div className="span-2 footer__col">
+              <h3>About</h3>
+              <ul>
+                <li>
+                  <Link to="/about">About us</Link>
+                </li>
+                <li>
+                  <Link to="/district">District</Link>
+                </li>
+                <li>
+                  <Link to="/structure">Structure</Link>
+                </li>
+              </ul>
+            </div>
+            <div className="span-2 footer__col">
+              <h3>Updates</h3>
+              <ul>
+                <li>
+                  <Link to="/activities">Activities</Link>
+                </li>
+                <li>
+                  <Link to="/announcements">Notices</Link>
+                </li>
+                <li>
+                  <Link to="/gallery">Gallery</Link>
+                </li>
+                <li>
+                  <Link to="/videos">Videos</Link>
+                </li>
+              </ul>
+            </div>
+            <div className="span-2 footer__col">
+              <h3>Members</h3>
+              <ul>
+                <li>
+                  <Link to="/login">Sign in</Link>
+                </li>
+                <li>
+                  <Link to="/portal">Member portal</Link>
+                </li>
+              </ul>
+              <div className="mt-3 install-row">
+                <InstallAppButton variant="ghost" label="Install the app" />
+              </div>
+            </div>
+            <div className="span-2 footer__col">
+              <h3>Contact</h3>
+              <ul>
+                <li>
+                  <Link to={MAIN_ACTION.to}>{MAIN_ACTION.label}</Link>
+                </li>
+                {organization?.email && (
+                  <li>
+                    <a href={`mailto:${organization.email}`}>Email us</a>
+                  </li>
+                )}
+                {organization?.phone && (
+                  <li>
+                    <a
+                      href={`tel:${organization.phone.replace(/[^\d+]/g, "")}`}
+                    >
+                      Call the office
+                    </a>
+                  </li>
+                )}
+                {socials.map(([key, url]) => (
+                  <li key={key}>
+                    <a href={url} rel="noopener noreferrer">
+                      {SOCIAL_LABELS[key]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="footer__legal">
+            <span>
+              &copy; {new Date().getFullYear()} HEAVENLY PATH SUNSARI DISTRICT
+            </span>
+          </div>
         </div>
       </div>
-    </motion.footer>
+    </footer>
   );
 }
 

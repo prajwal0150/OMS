@@ -1,10 +1,15 @@
-import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
-import { Card, EmptyState, ErrorState, Pagination, Skeleton } from '../../../../../components/ui';
 import { resolveAssetUrl } from '../../../../../services/api/httpClient';
 
-const YOUTUBE = new RegExp('(?:youtube\\\\.com/watch\\\\?v=|youtu\\\\.be/)([\\\\w-]{6,})');
-const VIMEO = new RegExp('vimeo\\\\.com/(\\\\d+)');
+/*
+  Shared blocks of the public subpages, on the tasteskill kit's classes
+  (system.css, page.css). Subpages hold lists of any length, so they sit in
+  .flow (a div under main), outside the homepage's one-section-per-screen grid,
+  with the same .wrap edges, type, rows, cards and buttons.
+*/
+
+const YOUTUBE = new RegExp('(?:youtube\\.com/watch\\?v=|youtu\\.be/)([\\w-]{6,})');
+const VIMEO = new RegExp('vimeo\\.com/(\\d+)');
 
 /** Converts a YouTube/Vimeo watch URL into its embeddable player URL. */
 export const toEmbedUrl = (url: string): string | null => {
@@ -17,100 +22,80 @@ export const toEmbedUrl = (url: string): string | null => {
 
 export interface VideoEmbedProps {
   url: string;
+  /** Names the player for screen readers; never printed under it (no captions). */
   caption?: string;
 }
 
-/** Renders an embedded YouTube/Vimeo player, or a native `<video>` otherwise. */
+/** An embedded YouTube/Vimeo player, or a native `<video>` for an uploaded file. */
 export function VideoEmbed({ url, caption }: VideoEmbedProps) {
   const src = toEmbedUrl(url);
   return (
-    <figure className="overflow-hidden rounded-lg border border-line">
+    <div className="post-card__media" style={{ aspectRatio: '16 / 9' }}>
       {src ? (
         <iframe
           src={src}
-          title={caption ?? 'Embedded video'}
-          className="aspect-video w-full"
+          title={caption ?? 'Video'}
+          style={{ width: '100%', height: '100%', border: 0 }}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
           allowFullScreen
           loading="lazy"
         />
       ) : (
-        <video src={resolveAssetUrl(url)} controls className="w-full" preload="metadata" />
+        <video
+          src={resolveAssetUrl(url)}
+          controls
+          preload="metadata"
+          aria-label={caption ?? 'Video'}
+          style={{ width: '100%', height: '100%', background: '#000' }}
+        />
       )}
-      {caption && <figcaption className="px-3 py-1.5 text-xs text-muted">{caption}</figcaption>}
-    </figure>
+    </div>
+  );
+}
+
+/** A subpage: the flowing container on the page's one .wrap. */
+export function FlowPage({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+  return (
+    <div className="flow">
+      <div className="wrap">{narrow ? <div className="flow__article">{children}</div> : children}</div>
+    </div>
   );
 }
 
 export interface PublicPageHeaderProps {
   title: string;
   description?: string;
+  /** Kept for callers; sentence-case labels only (system.md), so it is shown as a 13px label. */
   eyebrow?: string;
   actions?: ReactNode;
 }
 
+/** The subpage's head: its one h1 on the left line and one line under it. */
 export function PublicPageHeader({ title, description, eyebrow, actions }: PublicPageHeaderProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="mb-4 flex flex-wrap items-end justify-between gap-3"
-    >
-      <div>
-        {eyebrow && (
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.05 }}
-            className="text-xs font-medium tracking-widest text-primary uppercase"
-          >
-            {eyebrow}
-          </motion.p>
-        )}
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="text-2xl font-semibold text-secondary"
-        >
-          {title}
-        </motion.h1>
-        {description && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.45, delay: 0.18 }}
-            className="mt-1 max-w-2xl text-sm text-muted"
-          >
-            {description}
-          </motion.p>
-        )}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </motion.div>
+    <header className="flow__head">
+      {eyebrow && <p className="t-label">{eyebrow}</p>}
+      <h1>{title}</h1>
+      {description && <p className="t-lead">{description}</p>}
+      {actions && <div className="btn-row">{actions}</div>}
+    </header>
   );
 }
 
 export interface PublicSectionHeadingProps {
-  icon: ReactNode;
+  /** Kept for callers; the kit's headings carry no icon tile. */
+  icon?: ReactNode;
   title: string;
-  /** Optional total from the server, rendered next to the title. */
+  /** Optional total from the server, said in words after the title. */
   total?: number;
 }
 
-/**
- * Titled heading for one block of a merged page (Activities, Structure).
- * Keeps the two sections on those pages visually identical.
- */
-export function PublicSectionHeading({ icon, title, total }: PublicSectionHeadingProps) {
+/** The heading of one block of a merged subpage (Activities, Structure). */
+export function PublicSectionHeading({ title, total }: PublicSectionHeadingProps) {
   return (
-    <div className="mb-3 flex items-center gap-2">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-        {icon}
-      </span>
-      <h2 className="text-lg font-semibold text-secondary">{title}</h2>
-      {typeof total === 'number' && <span className="text-xs text-muted">({total})</span>}
+    <div className="section-head" style={{ marginBottom: 'var(--s-6)' }}>
+      <h2>{title}</h2>
+      {typeof total === 'number' && <p className="muted">{total === 1 ? '1 in all' : `${total} in all`}</p>}
     </div>
   );
 }
@@ -122,19 +107,16 @@ export interface PublicToolbarProps {
   children?: ReactNode;
 }
 
-/** Compact public search + filter row (debounced inside `usePublicList`). */
+/** A search field (with its visible label) and any filters, in the kit's field style. */
 export function PublicToolbar({ search, onSearchChange, searchPlaceholder, children }: PublicToolbarProps) {
+  const label = searchPlaceholder?.replace(/…|\.\.\./g, '') ?? 'Search';
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <input
-        type="search"
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
-        placeholder={searchPlaceholder ?? 'Search…'}
-        aria-label={searchPlaceholder ?? 'Search'}
-        className="h-9 min-w-48 flex-1 rounded-lg border border-line bg-white px-3 text-sm shadow-xs focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-      />
-      {children}
+    <div className="grid" style={{ marginBottom: 'var(--s-7)', alignItems: 'end' }}>
+      <div className="field span-5">
+        <label htmlFor="flow-search">{label}</label>
+        <input id="flow-search" type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} />
+      </div>
+      {children && <div className="span-6 start-7 btn-row">{children}</div>}
     </div>
   );
 }
@@ -147,21 +129,21 @@ export interface PublicFilterSelectProps {
   allLabel?: string;
 }
 
+/** A filter as a kit field with its visible label. */
 export function PublicFilterSelect({ value, onChange, options, label, allLabel }: PublicFilterSelectProps) {
+  const id = `flow-filter-${label.toLowerCase().replace(/\W+/g, '-')}`;
   return (
-    <select
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      aria-label={label}
-      className="h-9 cursor-pointer rounded-lg border border-line bg-white px-3 text-sm text-slate-700 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-    >
-      <option value="">{allLabel ?? `All ${label.toLowerCase()}`}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{allLabel ?? `All ${label.toLowerCase()}`}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -172,11 +154,12 @@ export interface PublicStateProps {
   onRetry: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Kept for callers; lists show one plain loading line, never a skeleton fade. */
   skeletonCount?: number;
   children: ReactNode;
 }
 
-/** Uniform loading / error / empty handling for every public list. */
+/** Loading, error and empty states for every public list, said plainly. */
 export function PublicState({
   loading,
   error,
@@ -184,42 +167,64 @@ export function PublicState({
   onRetry,
   emptyTitle = 'Nothing to show yet',
   emptyDescription,
-  skeletonCount = 6,
   children,
 }: PublicStateProps) {
-  if (error) return <ErrorState message={error} onRetry={onRetry} />;
-  if (loading) {
+  if (error) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: skeletonCount }).map((_, index) => (
-          <Card key={index}>
-            <Skeleton className="h-28 w-full rounded-lg" />
-            <Skeleton className="mt-2 h-3.5 w-2/3" />
-            <Skeleton className="mt-1.5 h-3 w-full" />
-          </Card>
-        ))}
+      <div className="flow__empty" role="alert">
+        <p>{error}</p>
+        <div className="btn-row" style={{ marginTop: 'var(--s-4)' }}>
+          <button type="button" className="btn btn--secondary" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
+  if (loading) return <p className="flow__empty">Loading…</p>;
   if (isEmpty) {
     return (
-      <Card padding="none">
-        <EmptyState title={emptyTitle} description={emptyDescription} />
-      </Card>
+      <div className="flow__empty">
+        <p style={{ color: 'var(--ink)', fontWeight: 500 }}>{emptyTitle}</p>
+        {emptyDescription && <p>{emptyDescription}</p>}
+      </div>
     );
   }
   return <>{children}</>;
 }
 
+interface PaginationMetaLike {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+/** Previous / next with the position in words; hidden for a single page. */
 export function PublicPagination({
   meta,
   onPageChange,
   itemLabel = 'items',
 }: {
-  meta?: { pagination?: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } };
+  meta?: { pagination?: PaginationMetaLike };
   onPageChange: (page: number) => void;
   itemLabel?: string;
 }) {
-  if (!meta?.pagination || meta.pagination.totalPages <= 1) return null;
-  return <Pagination meta={meta.pagination} onPageChange={onPageChange} itemLabel={itemLabel} />;
+  const p = meta?.pagination;
+  if (!p || p.totalPages <= 1) return null;
+  return (
+    <nav className="flow__pager" aria-label={`Pages of ${itemLabel}`}>
+      <button type="button" className="btn btn--secondary" disabled={!p.hasPrevPage} onClick={() => onPageChange(p.page - 1)}>
+        Previous page
+      </button>
+      <span className="muted">
+        Page {p.page} of {p.totalPages} · {p.total} {itemLabel}
+      </span>
+      <button type="button" className="btn btn--secondary" disabled={!p.hasNextPage} onClick={() => onPageChange(p.page + 1)}>
+        Next page
+      </button>
+    </nav>
+  );
 }

@@ -1,0 +1,135 @@
+/*
+  Page CSS for the HEAVENLY PATH public website (tasteskill kit 2.5.1).
+  Only what the kit leaves to the page: inside visuals, the client's logo frame,
+  and the subpages' flowing blocks. Every value is a kit token.
+*/
+
+/* ---- The hero picture: the LOVISM emblem, a real logo in its own colours.
+   It is drawn whole on white (its own ground), never cropped by cover. ---- */
+.hero__media.hero__media--logo { background: #fff; border: 1px solid var(--line); }
+.hero__media.hero__media--logo > img { object-fit: contain; padding: var(--s-7); }
+
+/* ---- The float card's live fact: the next real event ---- */
+.ly-float__title a { color: inherit; text-decoration: none; }
+
+/* ---- Lists that read as ruled rows (events, notices, units) ---- */
+.rows__meta { color: var(--muted); font-size: var(--t-body); }
+.rows a.rows__name { color: inherit; text-decoration: none; }
+.rows a.rows__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- A diagram card on the page ground (service: one, held still) ---- */
+.dg-card { background: var(--card, #fff); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-6); }
+
+/* ---- Content cards: a photograph from the CMS when it has one, the title otherwise ---- */
+.post-card { display: flex; flex-direction: column; gap: var(--s-3); color: inherit; text-decoration: none; }
+.post-card__media { aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-lg); background: var(--g-alt, var(--surface)); }
+.post-card__media > img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--m-out, .4s) ease; }
+html:not([data-motion="off"]) .post-card:hover .post-card__media > img { transform: scale(1.03); }
+.post-card__title { font: 500 var(--t-card) / 1.3 var(--font-display); }
+
+/* ================================================================
+   Subpages: the same tokens, grid and components in a flowing page.
+   They hold lists of any length, so they sit in .flow, outside the
+   one-section-per-screen grid the homepage keeps.
+   ================================================================ */
+.flow { padding-top: calc(var(--nav) + var(--s-9)); }
+.flow__block { padding-bottom: var(--s-9); }
+.flow__block + .flow__block { padding-top: var(--s-4); }
+.flow__head { display: grid; gap: var(--s-4); margin-bottom: var(--s-8); }
+.flow__head h1 { font: var(--display-weight) clamp(38px, 3vw + 16px, 60px) / 1.04 var(--font-display); letter-spacing: var(--display-tracking-xl); max-width: 18ch; }
+.flow__head .t-lead { max-width: 56ch; color: var(--muted); }
+.flow__article { max-width: 72ch; }
+.flow__back { margin-bottom: var(--s-6); }
+.flow__back .link { display: inline-flex; align-items: center; min-height: 44px; }
+.flow__cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-md); margin-bottom: var(--s-8); background: var(--surface); }
+.flow__facts { margin-bottom: var(--s-8); }
+/* The post's own text, from the CMS. */
+.flow__body { padding-bottom: var(--s-8); font-size: 18px; line-height: 1.7; max-width: 68ch; }
+.flow__body :is(p, ul, ol) { margin-block: 0 var(--s-5); font-size: 18px; line-height: 1.7; }
+.flow__body :is(ul, ol) { padding-left: 1.25em; }
+.flow__body :is(h2, h3) { margin-block: var(--s-8) var(--s-4); }
+.flow__body img { max-width: 100%; height: auto; border-radius: var(--r-md); }
+.flow__body a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.flow__article .flow__block > h2 { margin-bottom: var(--s-6); }
+.flow__facts { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.flow__facts dt { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.flow__facts dd { margin: var(--s-1) 0 0; font-size: var(--t-body); }
+.flow__empty { padding: var(--s-8) 0; color: var(--muted); font-size: var(--t-body); }
+.flow__pager { display: flex; gap: var(--s-4); align-items: center; margin-top: var(--s-7); }
+
+/* A search field in the kit's field style, for list pages. */
+.flow__search { max-width: 420px; margin-bottom: var(--s-7); }
+
+/* Gallery and video walls on subpages. */
+.wall { display: grid; gap: 2px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wall > a, .wall > button { display: block; aspect-ratio: 1; overflow: hidden; padding: 0; border: 0; background: var(--surface); cursor: zoom-in; }
+.wall img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--m-out, .4s) ease; }
+html:not([data-motion="off"]) .wall > :is(a, button):hover img { transform: scale(1.03); }
+@media (max-width: 1023px) { .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The 404 and offline pages: one screen, words on the left line. */
+.flow--screen { min-height: 100svh; }
+
+/* Dated rows (events, notices): the date, the title, then where; one line each at 1440. */
+.rows--dated > li { display: grid; grid-template-columns: 9ch minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--s-6); }
+.rows--dated > li > .rows__value { grid-column: 3; grid-row: 1; text-align: right; }
+@media (max-width: 639px) {
+  .rows--dated > li { grid-template-columns: 7ch minmax(0, 1fr); }
+  .rows--dated > li > .rows__value { grid-column: 2; grid-row: 2; text-align: left; }
+}
+
+/* Tailwind (loaded app-wide for the admin console) also defines .start-N as
+   inset-inline-start: N*4px, which shifted every .start-N grid item sideways.
+   Unlayered page CSS wins over Tailwind's utility layer. */
+.grid > [class*="start-"] { inset-inline-start: auto; }
+
+/* Under 640px: the emblem, the main action and the menu button. */
+@media (max-width: 639px) {
+  /* the bar keeps the emblem, the main action and the menu button (system.css);
+     the name stays for screen readers so the three fit the 342 column */
+  .nav .nav__logo .nav__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* the float card would cover the emblem; the same event is listed under Events */
+  .hero__media--logo .ly-float { display: none; }
+  .hero__media.hero__media--logo > img { padding: var(--s-5); }
+}
+
+/* The units' diagram card takes the screen the rows leave (its frame counts whole);
+   on a phone the section grows with what it holds instead. */
+@media (min-width: 640px) {
+  .units__grid { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+}
+.units__grid > .dg-card { display: flex; align-items: center; justify-content: center; min-height: 360px; }
+@media (min-width: 640px) and (max-width: 1023px) { .units__grid > .dg-card { min-height: 520px; } }
+.units__grid > .dg-card > .dg { width: 100%; }
+
+/* A group label above a list inside a section (13px, 500, ink; air under it, no rule). */
+.grid > div > h3.t-label { margin-bottom: var(--s-3); }
+@media (min-width: 640px) {
+  .rows--dated > li:has(> :nth-child(2):last-child) { grid-template-columns: 9ch minmax(0, 1fr); }
+}
+
+/* The name beside the emblem shows where the bar has room for it (1280 up). */
+@media (max-width: 1279px) {
+  .nav .nav__logo .nav__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.nav__logo { white-space: nowrap; }
+/* The footer's name set large wraps on a narrow phone instead of running off it. */
+.footer__mark { white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; }
+@media (max-width: 639px) { .footer__mark { font-size: 30px; } }
+
+/* The footer's install control is a 44px target like every other control. */
+.footer__col .install-row :is(button, a) { min-height: 44px; }
+
+/* The one still diagram (kind other): it holds its frozen moment from the first paint.
+   The node colour transitions serve the animated loop; on a still they would only ever
+   play as the card scrolls into view, which reads as a scroll reveal. */
+html[data-type="service"] .dg :is(.dg-node, .dg-line, .dg-e, .dg-st svg) { transition: none; }
+
+/* Video cards: a real button over the thumbnail; the player loads only on play. */
+.post-card__play { position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: pointer; aspect-ratio: 16 / 9; color: var(--ink); }
+.post-card__play:hover > img { transform: scale(1.03); }
+.post-card__still { display: flex; align-items: flex-end; height: 100%; padding: var(--s-5); text-align: left; font: 500 var(--t-card) / 1.3 var(--font-display); background: var(--surface); }
+.post-card__play-mark { position: absolute; left: var(--s-4); top: var(--s-4); width: 48px; height: 48px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 2px rgb(15 23 42 / .12); }
+.post-card__play-mark::after { content: ""; position: absolute; left: 19px; top: 15px; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--action); }
+.post-card__play:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }

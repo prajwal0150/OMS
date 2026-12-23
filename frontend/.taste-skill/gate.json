@@ -1,0 +1,192 @@
+{
+ "start": "2026-12-23T09:15:48.700Z",
+ "round": 3,
+ "idle": 0,
+ "errors": 2,
+ "status": "open",
+ "history": [
+  {
+   "at": "2026-12-23T09:54:53.589Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 28,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-23T10:11:37.552Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 2,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-23T15:00:08.052Z",
+   "mode": "hook",
+   "host": "claude",
+   "status": "open",
+   "fails": 1,
+   "round": 3,
+   "reused": false,
+   "stopHookActive": false,
+   "decision": "block",
+   "reason": "rounds used up (3 of 3), 1 FAIL open (not checked: the copy (the page showed no <main>, <section> or <h1> to lint); consistency.mjs could not walk 1440, 390):"
+  },
+  {
+   "at": "2026-12-23T15:00:14.976Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "no build is active here",
+   "stopHookActive": true
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "url": "http://localhost:5199/",
+  "root": null,
+  "kind": "service",
+  "category": "community organization in Sunsari District",
+  "primary": "Send a message",
+  "rounds": 3,
+  "start": "2026-12-23T09:15:48.700Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "507b97b6bf85cffe:82a448ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "507b97b6bf85cffe",
+ "page": "http://localhost:5199/",
+ "found": {
+  "fails": [
+   {
+    "check": "container",
+    "where": "page",
+    "msg": "no .wrap",
+    "fix": "put the content in one .wrap",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "container"
+    ],
+    "wheres": [
+     "page"
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "hero-fill",
+    "where": "(the page)",
+    "msg": "partly measured: the first screen (navigate: net::ERR_CONNECTION_REFUSED)",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     1280,
+     1152,
+     1024,
+     896,
+     768
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav",
+    "where": "(the page)",
+    "msg": "partly measured: the first screen (navigate: net::ERR_CONNECTION_REFUSED)",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     1280,
+     1152,
+     1024,
+     896,
+     768
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "spill",
+    "where": "(the page)",
+    "msg": "partly measured: the first screen (navigate: net::ERR_CONNECTION_REFUSED)",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     1280,
+     1152,
+     1024,
+     896,
+     768
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-viewport",
+    "where": "(the page)",
+    "msg": "partly measured: the first screen (navigate: net::ERR_CONNECTION_REFUSED)",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     1280,
+     1152,
+     1024,
+     896,
+     768
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
+    "where": "(the page)",
+    "msg": "partly measured: the first screen (navigate: net::ERR_CONNECTION_REFUSED)",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     1280,
+     1152,
+     1024,
+     896,
+     768
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [
+   "the copy (the page showed no <main>, <section> or <h1> to lint)",
+   "consistency.mjs could not walk 1440, 390"
+  ],
+  "seconds": {
+   "consistency": 18,
+   "layout": 16
+  }
+ },
+ "open": [
+  {
+   "check": "container",
+   "where": "page",
+   "msg": "no .wrap",
+   "fix": "put the content in one .wrap",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "container"
+   ],
+   "wheres": [
+    "page"
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 5,
+ "at": "2026-12-23T15:00:08.061Z",
+ "note": "the checks ran past 9.5 minutes",
+ "openTold": true,
+ "session": "03a95e51-1243-45b9-afa0-22b6b39eb993"
+}

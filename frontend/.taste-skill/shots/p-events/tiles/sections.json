@@ -1,0 +1,52 @@
+{
+ "url": "http://localhost:5199/events/6b2b932609d967e466366b3d",
+ "views": {
+  "desktop": {
+   "width": 1440,
+   "height": 900,
+   "navH": 72,
+   "scrollHeight": 1853,
+   "screens": 2.06,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "div",
+     "id": "",
+     "cls": "flow",
+     "top": 0,
+     "h": 953,
+     "hScreens": 1.06,
+     "offGrid": 53,
+     "tiles": [
+      {
+       "file": "desktop-sec-01-a.jpg",
+       "scrollY": 0
+      },
+      {
+       "file": "desktop-sec-01-b.jpg",
+       "scrollY": 53
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "footer",
+     "id": "contact",
+     "cls": "footer footer--dark ground-inverse closing",
+     "top": 953,
+     "h": 900,
+     "hScreens": 1,
+     "offGrid": 0,
+     "tiles": [
+      {
+       "file": "desktop-sec-02-a.jpg",
+       "scrollY": 953
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  }
+ },
+ "at": "2026-12-23T14:48:51.479Z"
+}

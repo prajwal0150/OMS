@@ -28,7 +28,6 @@ npm --prefix frontend run generate:pwa-assets
 | SPA navigations | Cached `index.html` | precache |
 | `GET /api/<module>/public…` | Network first, 6 s timeout, 7 days, 120 entries | `hps-public-api-v1` |
 | Images in `/uploads/media/` and `/uploads/organization/` | Cache first, 30 days, 200 entries | `hps-uploaded-images-v1` |
-| `HeroScene3D-*.js` (Three.js hero, desktop only) | Not precached; cache first on first use | `hps-optional-chunks-v1` |
 | **Everything else** | Network only – never cached | – |
 
 Never cached: `/api/auth/*`, tokens, admin and member API responses, reports,

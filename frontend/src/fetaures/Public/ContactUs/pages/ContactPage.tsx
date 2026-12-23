@@ -2,155 +2,177 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import toast from 'react-hot-toast';
-import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
-import { Reveal, Stagger, StaggerItem } from '../../Layouts/components/PublicMotion';
-import { Button, Card, ErrorState, Input, Textarea } from '../../../../components/ui';
-import { PublicPageHeader } from '../../Layouts/components/publicSections';
+import { FlowPage, PublicPageHeader } from '../../Layouts/components/publicSections';
 import { usePublicDetail } from '../../hooks/usePublicData';
 import { fetchDistrictPublic, submitContactMessage } from '../../services/publicService';
 import { normalizeApiError } from '../../../../services/api/apiClient';
+import { MAIN_ACTION } from '../../Layouts/kit/parts';
 
 const schema = z.object({
-  name: z.string().trim().min(2, 'Enter your name'),
-  email: z.string().trim().email('Enter a valid email address'),
-  phone: z.string().trim().max(30),
-  subject: z.string().trim().min(3, 'Enter a subject'),
-  message: z.string().trim().min(10, 'Tell us a little more (10 characters minimum)'),
-  /** Honeypot - hidden from humans, filled in by naive bots. */
+  name: z.string().trim().min(2, 'Write your name, as you would sign a letter.'),
+  email: z.string().trim().email('Write an email address with an @, like name@example.com.'),
+  subject: z.string().trim().min(3, 'Write what the message is about, in a few words.'),
+  message: z.string().trim().min(10, 'Write your message: at least 10 characters.'),
+  /** Honeypot: hidden from people, filled in by naive bots. */
   website: z.string().max(0).optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
+type Field = Exclude<keyof FormValues, 'website'>;
 
+const FIELDS: Array<{ name: Field; label: string; type?: string; autoComplete?: string; multiline?: boolean; full?: boolean }> = [
+  { name: 'name', label: 'Name', autoComplete: 'name' },
+  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
+  { name: 'subject', label: 'Subject', full: true },
+  { name: 'message', label: 'Message', multiline: true, full: true },
+];
+
+/**
+ * The page's main action: a message to the district office (system.md,
+ * Forms). Errors are checked on submit, under their own fields; the sent line
+ * appears only after the API has accepted the message.
+ */
 export function ContactPage() {
   const { data: district } = usePublicDetail(fetchDistrictPublic);
   const [reference, setReference] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const contact = district?.contact;
 
   const {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', phone: '', subject: '', message: '', website: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onSubmit',
+    defaultValues: { name: '', email: '', subject: '', message: '', website: '' },
   });
 
-  const onSubmit = async (values: FormValues) => {
-    setFailure(null);
+  const onValid = async (values: FormValues) => {
+    setStatus('');
+    const sendingTimer = window.setTimeout(() => setStatus('Sending'), 300);
     try {
-      const result = await submitContactMessage(values);
+      const result = await submitContactMessage({ ...values, phone: '' });
+      window.clearTimeout(sendingTimer);
       setReference(result.reference);
+      setStatus('');
       reset();
     } catch (caught) {
-      const error = normalizeApiError(caught);
-      setFailure(error.message);
-      toast.error(error.message);
+      window.clearTimeout(sendingTimer);
+      // A failure keeps everything typed.
+      setStatus(`The message was not sent: ${normalizeApiError(caught).message}`);
     }
   };
 
+  const onInvalid = (found: Partial<Record<keyof FormValues, unknown>>) => {
+    const failed = FIELDS.filter((field) => field.name in found);
+    setStatus(failed.length === 1 ? '1 field needs a change.' : `${failed.length} fields need a change.`);
+    if (failed[0]) setFocus(failed[0].name);
+  };
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
+    <FlowPage>
       <PublicPageHeader
-        eyebrow="Get in touch"
-        title="Contact us"
-        description="Questions about membership, events or volunteering? Reach your unit or the district office."
+        title="Write to the Sunsari district office"
+        description="Questions about joining a community, an event or a notice go to the district administrators through this form."
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Stagger className="space-y-3" stagger={0.1}>
-          {[
-            { icon: MapPin, label: 'Address', value: district?.contact?.address ?? 'Sunsari, Koshi Province, Nepal' },
-            { icon: Phone, label: 'Phone', value: district?.contact?.phone ?? 'Contact your nearest unit' },
-            { icon: Mail, label: 'Email', value: district?.contact?.email ?? 'Contact your nearest unit' },
-          ].map((item) => (
-            <StaggerItem key={item.label}>
-            <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
-              <div className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                  <item.icon className="h-4 w-4" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted">{item.label}</p>
-                  <p className="text-sm text-slate-700">{item.value}</p>
-                </div>
-              </div>
-            </Card>
-            </StaggerItem>
-          ))}
-        </Stagger>
-
-        <Reveal className="lg:col-span-2" y={24}>
-        <Card>
-          <h2 className="text-base font-semibold text-secondary">Send a message</h2>
+      <section className="flow__block grid" aria-label="Message form and contact details">
+        <div className="span-6">
           {reference ? (
-            <div className="mt-3 flex flex-col items-center gap-2 py-8 text-center">
-              <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />
-              <p className="text-sm font-medium text-slate-700">
-                Thank you - your message has been received.
+            <div className="stack-4" role="status">
+              <h2 className="t-card">Your message is sent.</h2>
+              <p>
+                Your reference is <strong>{reference}</strong>. Quote it if you write to the district office again.
               </p>
-              <p className="text-xs text-muted">
-                Your reference is <span className="font-mono font-medium">{reference}</span>. Quote it
-                if you contact the district office.
-              </p>
-              <p className="text-xs text-muted">We usually respond within two working days.</p>
-              <Button variant="outline" size="sm" onClick={() => setReference(null)}>
-                Send another
-              </Button>
+              <div className="btn-row">
+                <button type="button" className="btn btn--secondary" onClick={() => setReference(null)}>
+                  Write another message
+                </button>
+              </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-3 grid gap-3 sm:grid-cols-2" noValidate>
-              {failure && (
-                <div className="sm:col-span-2">
-                  <ErrorState message={failure} />
-                </div>
-              )}
-              <Input label="Full name" error={errors.name?.message} {...register('name')} />
-              <Input
-                label="Email address"
-                type="email"
-                error={errors.email?.message}
-                {...register('email')}
-              />
-              <Input
-                label="Phone (optional)"
-                containerClassName="sm:col-span-2"
-                error={errors.phone?.message}
-                {...register('phone')}
-              />
-              <Input
-                label="Subject"
-                containerClassName="sm:col-span-2"
-                error={errors.subject?.message}
-                {...register('subject')}
-              />
-              <Textarea
-                label="Message"
-                containerClassName="sm:col-span-2"
-                rows={6}
-                error={errors.message?.message}
-                {...register('message')}
-              />
-              {/* Honeypot: visually hidden, ignored by screen readers and humans. */}
-              <div className="absolute h-0 w-0 overflow-hidden" aria-hidden>
-                <label>
-                  Website
-                  <input type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
-                </label>
+            <form className="form" onSubmit={handleSubmit(onValid, onInvalid)} noValidate>
+              {FIELDS.map((field) => {
+                const id = `contact-${field.name}`;
+                const error = errors[field.name]?.message;
+                const describedBy = error ? `${id}-err` : undefined;
+                return (
+                  <div className={field.full ? 'field field--full' : 'field'} key={field.name}>
+                    <label htmlFor={id}>{field.label}</label>
+                    {field.multiline ? (
+                      <textarea id={id} rows={6} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...register(field.name)} />
+                    ) : (
+                      <input
+                        id={id}
+                        type={field.type ?? 'text'}
+                        autoComplete={field.autoComplete ?? 'off'}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={describedBy}
+                        {...register(field.name)}
+                      />
+                    )}
+                    {error && (
+                      <p className="field__error" id={`${id}-err`}>
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+              {/* Honeypot: not displayed, so people never see or reach it; naive bots fill it from the markup. */}
+              <div hidden>
+                <label htmlFor="contact-website">Website</label>
+                <input id="contact-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
               </div>
-              <div className="sm:col-span-2">
-                <Button type="submit" size="sm" loading={isSubmitting}>
-                  Send message
-                </Button>
+              <div className="btn-row">
+                <button className="btn btn--primary" type="submit" disabled={isSubmitting}>
+                  {MAIN_ACTION.label}
+                </button>
               </div>
+              <p className="form__status" role="status">
+                {status}
+              </p>
             </form>
           )}
-        </Card>
-        </Reveal>
-      </div>
-    </div>
+        </div>
+
+        <aside className="span-5 start-8 stack-4" aria-label="Contact details">
+          <h2 className="t-card">District office</h2>
+          <dl className="flow__facts" style={{ gridTemplateColumns: '1fr' }}>
+            {(contact?.address || district) && (
+              <div>
+                <dt>Where</dt>
+                <dd>{contact?.address || [district?.name, district?.province].filter(Boolean).join(', ')}</dd>
+              </div>
+            )}
+            {contact?.phone && (
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  <a className="link" href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}>
+                    {contact.phone}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {contact?.email && (
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a className="link" href={`mailto:${contact.email}`}>
+                    Email the district office
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </aside>
+      </section>
+    </FlowPage>
   );
 }
 

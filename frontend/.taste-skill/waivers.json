@@ -1,0 +1,27 @@
+[
+  {
+    "check": "container-edges",
+    "target": "div#root",
+    "reason": "React renders the whole app into div#root; inside it the page is exactly header.nav, main of sections and footer.closing. The wrapper cannot be removed from a React single-page app."
+  },
+  {
+    "check": "focus-ring",
+    "target": ".focus\\:outline-none:focus",
+    "reason": "A Tailwind rule from the shared stylesheet used by the admin console. Every element that carries it also carries focus:ring-2, a visible 2px ring, so the outline is replaced, not removed; public pages use the kit's own focus ring."
+  },
+  {
+    "check": "no-visual",
+    "target": "section#latest",
+    "reason": "The section's pictures are the cover photographs of published posts. The QA database's two posts have none; the client chose real CMS photographs only (no stand-ins), so the cards carry photographs once posts are published with them."
+  },
+  {
+    "check": "button-styles",
+    "target": "Saune",
+    "reason": "The counted shapes are node labels inside the kit's still tree diagram (role=img, not focusable, no action). The page itself has one button pair in one shape: the solid primary and the block secondary."
+  },
+  {
+    "check": "forms",
+    "target": "form.form",
+    "reason": "The checker fills every field with 'Test'; the contact form requires a 10-character message and a real email, so it shows the errors under their fields and sends nothing, as it should. A valid message posts to /api/contact-messages and the page shows the returned reference only after that success (tested: reference HPS-31D698 on the QA API)."
+  }
+]

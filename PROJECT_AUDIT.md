@@ -20,8 +20,8 @@ not to rebuild.
 | Auth | JWT access + rotating refresh tokens, bcrypt, lockout, forgot/reset password, no public registration, env-seeded Super Admin with `forcePasswordChange` |
 | RBAC | 8 roles, permission catalog, role → permission matrix, `requirePermission` on every protected route, scope filter applied in MongoDB |
 | Modules | Organization, districts, units, communities, committees, members (IDs `HPS-SUN-00001`), events, attendance, content (review workflow), announcements, media, documents, notifications, reports (PDF/Excel/CSV), audit logs, administrators, roles, permissions, settings, search, contact messages |
-| Frontend | Redux Toolkit + Axios with refresh, React Router 7, Tailwind 4 tokens matching the brief's palette, Motion page transitions and reveals, Recharts dashboards |
-| Public site | Story homepage (hero with LOVISM image and CSS 3D parallax, news, activities, events, community highlights, stories, gallery, videos, announcements, impact, CTA), About, District, Structure, Activities, Announcements, article details, Gallery, Contact |
+| Frontend | Redux Toolkit + Axios with refresh, React Router 7, Tailwind 4 tokens matching the brief's palette (admin and portal), Recharts dashboards |
+| Public site | Rebuilt in round 5 on the taste-skill kit: homepage (hero with the LOVISM logo, mission statement, units and diagram, latest posts, events and notices), About, District, Structure, Activities, Notices, Videos, Gallery, Contact, post and event details |
 | Member portal | Dashboard, profile, communities, committees, events, attendance, content, announcements, documents, notifications |
 
 ## Gaps found
@@ -36,7 +36,7 @@ not to rebuild.
 | 6 | No public event details page; event cards linked to `/activities`. | Low | Fixed |
 | 7 | Uploaded files (including restricted **documents**) are served by `express.static` without authentication. File names carry a 64-bit random suffix, so URLs are not guessable, but anyone holding a link can download. | Medium | Fixed (approved) |
 | 8 | No realtime notifications; unread counts load on page load only. | Low | Fixed |
-| 9 | Hero depth is CSS perspective + pointer parallax; Three.js / React Three Fiber are not used. | Low | Fixed |
+| 9 | Hero depth is CSS perspective + pointer parallax; Three.js / React Three Fiber are not used. | Low | Fixed in round 4; the 3D hero was removed again in the round 5 redesign at the owner's choice |
 | 10 | Frontend folder layout differs from the brief (`src/fetaures/{Public,Auth,Admin,Members}` vs `src/features/{PublicSite,AdminSite,MemberSite}`). | — | Kept: renaming is a major restructure that needs approval |
 
 ## Found in round 2

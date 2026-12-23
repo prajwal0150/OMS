@@ -1,18 +1,18 @@
-import { Stagger, StaggerItem } from '../../Layouts/components/PublicMotion';
-import { PublicPageHeader, PublicState } from '../../Layouts/components/publicSections';
+import { Link } from 'react-router-dom';
+import { FlowPage, PublicPageHeader, PublicState } from '../../Layouts/components/publicSections';
 import { usePublicDetail } from '../../hooks/usePublicData';
 import { fetchGalleryPublic } from '../../services/publicService';
 import { resolveAssetUrl } from '../../../../services/api/httpClient';
 
+/** Every photograph from published posts, as one wall; each opens the post it belongs to. */
 export function GalleryPage() {
   const { data: images, loading, error, reload } = usePublicDetail(() => fetchGalleryPublic(72));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
+    <FlowPage>
       <PublicPageHeader
-        eyebrow="Photos"
-        title="Photo gallery"
-        description="Photographs from events, meetings and community programs across the district."
+        title="Photographs from Sunsari District"
+        description="Photographs from events, meetings and community programmes, taken from the district's published posts."
       />
 
       <PublicState
@@ -20,31 +20,26 @@ export function GalleryPage() {
         error={error}
         isEmpty={!images || images.length === 0}
         onRetry={reload}
-        emptyTitle="No photos yet"
-        emptyDescription="Photos attached to published stories will appear here."
-        skeletonCount={9}
+        emptyTitle="No photographs are published yet"
+        emptyDescription="Photographs attached to published posts appear here."
       >
-        <Stagger className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" stagger={0.05}>
-          {(images ?? []).map((image, index) => (
-            <StaggerItem key={`${image.url}-${index}`}>
-            <figure
-              className="group h-full overflow-hidden rounded-lg border border-line bg-white shadow-sm"
-            >
-              <img
-                src={resolveAssetUrl(image.url)}
-                alt={image.alt ?? image.caption ?? ''}
-                loading="lazy"
-                className="h-40 w-full object-cover transition-transform duration-200 group-hover:scale-105"
-              />
-              {image.caption && (
-                <figcaption className="px-2.5 py-1.5 text-xs text-muted">{image.caption}</figcaption>
-              )}
-            </figure>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <div className="wall flow__block">
+          {(images ?? []).map((image, index) => {
+            const alt = image.alt ?? image.caption ?? (image.title ? `From ${image.title}` : `Photograph ${index + 1}`);
+            const img = <img src={resolveAssetUrl(image.url)} alt={alt} loading="lazy" />;
+            return image.slug ? (
+              <Link key={`${image.url}-${index}`} to={`/content/${image.slug}`}>
+                {img}
+              </Link>
+            ) : (
+              <a key={`${image.url}-${index}`} href={resolveAssetUrl(image.url)} target="_blank" rel="noreferrer">
+                {img}
+              </a>
+            );
+          })}
+        </div>
       </PublicState>
-    </div>
+    </FlowPage>
   );
 }
 
